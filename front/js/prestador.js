@@ -1,4 +1,4 @@
-// Como um prestador aparece nas telas (01, 01B; depois 02 e 06).
+// Como um prestador aparece nas telas (01, 01B, 02; depois 06).
 
 const CORES_AVATAR = ["#f59e0b", "#8b5cf6", "#0ea5e9", "#ec4899", "#14b8a6"];
 

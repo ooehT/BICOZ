@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Meu status</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/painel.css">
+  <script type="module" src="/static/js/painel.js"></script>
+</head>
+<body>
+  <!-- Telas 03A (disponível) e 03B (ocupado) · Prestador (H01) -->
+  <main class="tela painel">
+    <header class="painel__topo">
+      <div>
+        <p class="painel__ola">Olá,</p>
+        <h1 class="painel__nome" id="nome"></h1>
+      </div>
+      <button class="link painel__sair" id="sair" type="button">Sair</button>
+    </header>
+
+    <p class="mensagem" id="aviso" role="status" hidden></p>
+    <p class="mensagem mensagem--erro" id="erro" role="alert" hidden></p>
+
+    <!-- O cartão inteiro é o botão: um único toque troca o status (H01). -->
+    <button class="status" id="status" type="button" hidden>
+      <span class="status__icone" id="status-icone" aria-hidden="true"></span>
+      <span class="status__titulo" id="status-titulo"></span>
+      <span class="status__frase" id="status-frase"></span>
+      <span class="status__acao" id="status-acao"></span>
+    </button>
+    <p class="so-leitor" id="anuncio" role="status"></p>
+
+    <button class="painel__perfil" type="button" disabled>
+      <span aria-hidden="true">✏️</span> Meu perfil <small>(em breve)</small>
+    </button>
+  </main>
+</body>
+</html>

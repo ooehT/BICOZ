@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/componentes.css">
   <link rel="stylesheet" href="/static/css/servicos.css">
+  <link rel="stylesheet" href="/static/css/contato.css">
   <script type="module" src="/static/js/servicos.js"></script>
 </head>
 <body>
@@ -58,14 +59,38 @@
   </template>
 
   <template id="modelo-cartao">
-    <li class="cartao">
-      <span class="avatar" aria-hidden="true"></span>
-      <div class="cartao__texto">
-        <p class="cartao__nome"></p>
-        <p class="cartao__oficio"></p>
-      </div>
-      <span class="badge"></span>
+    <li>
+      <button class="cartao" type="button" aria-haspopup="dialog">
+        <span class="avatar" aria-hidden="true"></span>
+        <span class="cartao__texto">
+          <span class="cartao__nome"></span>
+          <span class="cartao__oficio"></span>
+        </span>
+        <span class="badge"></span>
+      </button>
     </li>
   </template>
+
+  <!-- Tela 02 · Detalhes e contato (H05) -->
+  <dialog class="folha" id="contato" aria-labelledby="contato-nome">
+    <div class="folha__conteudo">
+      <div class="folha__alca" aria-hidden="true"></div>
+      <div class="folha__topo">
+        <span class="avatar" id="contato-avatar" aria-hidden="true"></span>
+        <div class="cartao__texto">
+          <h2 class="cartao__nome" id="contato-nome"></h2>
+          <p class="cartao__oficio" id="contato-oficio"></p>
+        </div>
+        <span class="badge" id="contato-badge"></span>
+      </div>
+      <p class="mensagem mensagem--erro" id="contato-erro" role="alert" hidden></p>
+      <p class="folha__ocupado" id="contato-ocupado" hidden>Ocupado agora: pode demorar a responder.</p>
+      <p class="folha__telefone"><strong>Telefone</strong><span id="contato-telefone"></span></p>
+      <p class="folha__descricao" id="contato-descricao" hidden></p>
+      <a class="botao botao--whatsapp" id="contato-whatsapp" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <a class="botao botao--contorno" id="contato-ligar">Ligar</a>
+      <button class="so-leitor" id="contato-fechar" type="button">Fechar</button>
+    </div>
+  </dialog>
 </body>
 </html>

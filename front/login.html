@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Entrar</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/acesso.css">
+  <script type="module" src="/static/js/login.js"></script>
+</head>
+<body>
+  <!-- Tela 00 · Login (todos os perfis) -->
+  <main class="tela acesso">
+    <header class="marca">
+      <div class="marca__logo" aria-hidden="true">🏠</div>
+      <h1 class="marca__nome">BICOZ</h1>
+      <p class="marca__frase">Ajuda rápida e de confiança, perto de você</p>
+    </header>
+
+    <!-- method="post": se o JS falhar, a senha não vai parar na URL. -->
+    <form class="acesso__form" id="form-login" method="post" novalidate>
+      <fieldset class="seletor">
+        <legend class="so-leitor">Tipo de conta</legend>
+        <label class="seletor__opcao">
+          <input class="so-leitor" type="radio" name="papel" value="morador" checked>
+          <span>Sou morador</span>
+        </label>
+        <label class="seletor__opcao">
+          <input class="so-leitor" type="radio" name="papel" value="prestador">
+          <span>Sou prestador</span>
+        </label>
+      </fieldset>
+
+      <div class="campo">
+        <label class="campo__rotulo" for="email">E-mail</label>
+        <div class="campo__caixa">
+          <input id="email" name="email" type="email" maxlength="254" autocomplete="username"
+                 placeholder="seu.email@exemplo.com" aria-describedby="email-erro">
+        </div>
+        <p class="campo__erro" id="email-erro" hidden></p>
+      </div>
+
+      <div class="campo">
+        <label class="campo__rotulo" for="senha">Senha</label>
+        <div class="campo__caixa">
+          <input id="senha" name="senha" type="password" maxlength="128"
+                 autocomplete="current-password" aria-describedby="senha-erro">
+          <button class="ver-senha" id="ver-senha" type="button" aria-controls="senha"
+                  aria-label="Mostrar senha" aria-pressed="false">&#x1F441;&#xFE0F;</button>
+        </div>
+        <p class="campo__erro" id="senha-erro" hidden></p>
+      </div>
+
+      <a class="link acesso__esqueci" id="esqueci" href="/esqueci-senha">Esqueci minha senha</a>
+
+      <p class="mensagem" id="mensagem" role="alert" hidden></p>
+
+      <button class="botao" id="entrar" type="submit">Entrar</button>
+
+      <footer class="acesso__rodape">
+        <p>Não tem conta? <a class="link" id="criar-conta" href="/criar-conta">Criar conta</a></p>
+        <p class="acesso__nota">Administradores entram com o mesmo formulário.</p>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

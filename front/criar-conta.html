@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Criar conta</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/acesso.css">
+  <script type="module" src="/static/js/criar-conta.js"></script>
+</head>
+<body>
+  <!-- Criar conta: sem desenho no Figma, baseada na tela 00 -->
+  <main class="tela acesso acesso--compacto">
+    <header class="marca">
+      <div class="marca__logo" aria-hidden="true">🏠</div>
+      <h1 class="marca__nome">Criar conta</h1>
+      <p class="marca__frase">Leva menos de 1 minuto</p>
+    </header>
+
+    <form class="acesso__form" id="form-criar-conta" method="post" novalidate>
+      <fieldset class="seletor">
+        <legend class="so-leitor">Tipo de conta</legend>
+        <label class="seletor__opcao">
+          <input class="so-leitor" type="radio" name="papel" value="morador" checked>
+          <span>Sou morador</span>
+        </label>
+        <label class="seletor__opcao">
+          <input class="so-leitor" type="radio" name="papel" value="prestador">
+          <span>Sou prestador</span>
+        </label>
+      </fieldset>
+
+      <div class="acesso__campos">
+        <div class="campo">
+          <label class="campo__rotulo" for="nome">Nome completo</label>
+          <div class="campo__caixa">
+            <input id="nome" name="nome" type="text" maxlength="100" autocomplete="name"
+                   aria-describedby="nome-erro">
+          </div>
+          <p class="campo__erro" id="nome-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="email">E-mail</label>
+          <div class="campo__caixa">
+            <input id="email" name="email" type="email" maxlength="254" autocomplete="username"
+                   placeholder="seu.email@exemplo.com" aria-describedby="email-erro">
+          </div>
+          <p class="campo__erro" id="email-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="telefone">Telefone</label>
+          <div class="campo__caixa">
+            <input id="telefone" name="telefone" type="tel" inputmode="numeric"
+                   autocomplete="tel-national" placeholder="(31) 99876-5432"
+                   aria-describedby="telefone-dica telefone-erro">
+          </div>
+          <p class="campo__dica" id="telefone-dica">11 dígitos com DDD, no formato (DDD) 9XXXX-XXXX.</p>
+          <p class="campo__erro" id="telefone-erro" hidden></p>
+        </div>
+
+        <div class="campo" data-so-prestador hidden>
+          <label class="campo__rotulo" for="oficio">Ofício / Categoria</label>
+          <div class="campo__caixa campo__caixa--select">
+            <select id="oficio" name="oficio" required aria-describedby="oficio-dica oficio-erro">
+              <option value="" selected disabled>Selecione seu ofício</option>
+            </select>
+          </div>
+          <p class="campo__dica" id="oficio-dica">Escolha uma das opções da lista.</p>
+          <p class="campo__erro" id="oficio-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="senha">Senha</label>
+          <div class="campo__caixa">
+            <input id="senha" name="senha" type="password" autocomplete="new-password"
+                   aria-describedby="senha-dica senha-erro">
+            <button class="ver-senha" type="button" aria-controls="senha"
+                    aria-label="Mostrar senha" aria-pressed="false">&#x1F441;&#xFE0F;</button>
+          </div>
+          <p class="campo__dica" id="senha-dica">Use pelo menos 8 caracteres.</p>
+          <p class="campo__erro" id="senha-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="confirmar">Confirmar senha</label>
+          <div class="campo__caixa">
+            <input id="confirmar" name="confirmar" type="password" autocomplete="new-password"
+                   aria-describedby="confirmar-erro">
+            <button class="ver-senha" type="button" aria-controls="confirmar"
+                    aria-label="Mostrar confirmação da senha" aria-pressed="false">&#x1F441;&#xFE0F;</button>
+          </div>
+          <p class="campo__erro" id="confirmar-erro" hidden></p>
+        </div>
+      </div>
+
+      <p class="mensagem" id="mensagem" role="alert" hidden></p>
+
+      <button class="botao" type="submit">Criar conta</button>
+
+      <footer class="acesso__rodape">
+        <p>Já tem conta? <a class="link" href="/">Entrar</a></p>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

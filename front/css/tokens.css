@@ -1,0 +1,24 @@
+/* Tokens do Figma (ver CLAUDE.md). Use sempre as variáveis, nunca o hex direto. */
+:root {
+  --cor-disponivel: #16a34a;
+  --cor-ocupado: #dc2626;
+  --cor-primaria: #1d4ed8;
+  --cor-whatsapp: #25d366;
+  --cor-texto: #111827;
+  --cor-texto-secundario: #6b7280;
+  --cor-texto-suave: #9ca3af;
+  --cor-fundo: #f8fafc;
+  --cor-fundo-externo: #eef0f4;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e5e7eb;
+  --cor-avatar-ocupado: #9ca3af;
+
+  --raio-card: 16px;
+  --raio-input: 12px;
+  --raio-botao: 16px;
+  --raio-badge: 999px;
+  --raio-moldura: 28px;
+
+  --altura-botao: 56px;
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}

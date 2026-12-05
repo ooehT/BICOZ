@@ -1,0 +1,173 @@
+/* Telas de acesso: login (00), criar conta e esqueci minha senha */
+.acesso {
+  padding: 72px 24px 32px;
+}
+
+.marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 36px;
+  text-align: center;
+}
+
+.marca__logo {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--cor-primaria);
+  font-size: 34px;
+}
+
+.marca__nome {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.marca__frase {
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+}
+
+/* Cresce para empurrar o rodapé até o fim da tela. */
+.acesso__form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.seletor {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 24px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--cor-borda);
+}
+
+.seletor__opcao {
+  flex: 1;
+  cursor: pointer;
+}
+
+.seletor__opcao span {
+  display: block;
+  padding: 12px 0;
+  border-radius: 10px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.seletor__opcao input:checked + span {
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.seletor__opcao input:focus-visible + span {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.acesso__form .campo + .campo {
+  margin-top: 16px;
+}
+
+.acesso__campos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+/* Aqui o espaço vem do gap, que ignora os campos escondidos. */
+.acesso__campos .campo + .campo {
+  margin-top: 0;
+}
+
+/* Para formulários longos. */
+.acesso--compacto {
+  padding-top: 32px;
+}
+
+.acesso--compacto .marca {
+  margin-bottom: 24px;
+}
+
+/* O Edge tem um olho próprio; fica só o nosso. */
+.campo__caixa input::-ms-reveal {
+  display: none;
+}
+
+.ver-senha {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--cor-texto-secundario);
+}
+
+/* Risco sobre o olho enquanto a senha está visível. */
+.ver-senha[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 2px;
+  background: var(--cor-texto-secundario);
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.acesso__esqueci {
+  align-self: flex-end;
+  margin: 10px 0 28px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acesso__form .mensagem {
+  margin-bottom: 16px;
+}
+
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 28px;
+  padding: 16px 16px 16px 36px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-card);
+  background: var(--cor-superficie);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.passos li::marker {
+  color: var(--cor-primaria);
+  font-weight: 700;
+}
+
+.acesso__rodape {
+  margin-top: auto;
+  padding-top: 24px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  text-align: center;
+}
+
+.acesso__nota {
+  margin-top: 8px;
+  color: var(--cor-texto-suave);
+  font-size: 12px;
+}

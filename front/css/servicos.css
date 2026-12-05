@@ -1,0 +1,180 @@
+/* Telas 01 e 01B · Lista de serviços do morador */
+.servicos {
+  overflow: clip; /* o topo branco acompanha os cantos da moldura */
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 28px 20px 12px;
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.topo__titulo {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.topo__frase {
+  margin-top: 3px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+  line-height: 1.31;
+}
+
+.topo__sair {
+  flex: none;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+/* ---------- chips ---------- */
+.chips {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  min-height: 91px;
+  margin-top: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--cor-superficie);
+}
+
+.chip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 68px;
+  height: 67px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  font-weight: 600;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--cor-primaria);
+  background: var(--cor-primaria);
+  color: #fff;
+}
+
+.chip__icone {
+  font-size: 22px;
+  line-height: 1.36;
+}
+
+.chip__nome {
+  font-size: 11px;
+  line-height: 1.36;
+}
+
+/* ---------- interruptor ---------- */
+.filtro {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 0 20px;
+  cursor: pointer;
+}
+
+.filtro__texto {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.interruptor {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  border-radius: 15px;
+  appearance: none;
+  background: #d1d5db;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.interruptor::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.interruptor:checked {
+  background: var(--cor-disponivel);
+}
+
+.interruptor:checked::after {
+  transform: translateX(22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interruptor,
+  .interruptor::after {
+    transition: none;
+  }
+}
+
+/* ---------- lista ---------- */
+.lista {
+  padding: 4px 16px 24px;
+}
+
+.lista .mensagem {
+  margin-bottom: 12px;
+}
+
+.lista section + section {
+  margin-top: 12px;
+}
+
+.lista__titulo {
+  margin: 0 0 10px 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  line-height: 1.33;
+  letter-spacing: 0.48px;
+  text-transform: uppercase;
+}
+
+.lista__cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista__vazia {
+  padding: 48px 24px 16px;
+  color: var(--cor-texto-secundario);
+  font-size: 15px;
+  text-align: center;
+}
+
+.lista__nota {
+  padding: 16px 24px 0;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  text-align: center;
+}
+
+.lista__nota:empty {
+  display: none;
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Serviços disponíveis</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/servicos.css">
+  <script type="module" src="/static/js/servicos.js"></script>
+</head>
+<body>
+  <!-- Telas 01 (filtro ligado) e 01B (filtro desligado) · Morador -->
+  <main class="tela servicos">
+    <header class="topo">
+      <div>
+        <h1 class="topo__titulo"><span aria-hidden="true">🏠</span> Serviços disponíveis</h1>
+        <p class="topo__frase">Ajuda rápida, perto de você</p>
+      </div>
+      <button class="link topo__sair" id="sair" type="button">Sair</button>
+    </header>
+
+    <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
+
+    <label class="filtro">
+      <span class="filtro__texto">Apenas Disponíveis</span>
+      <input class="interruptor" id="apenas-disponiveis" type="checkbox" role="switch">
+    </label>
+
+    <div class="lista">
+      <p class="mensagem" id="aviso" role="status" hidden></p>
+      <p class="mensagem mensagem--erro" id="erro" role="alert" hidden></p>
+
+      <section id="secao-disponivel" hidden>
+        <h2 class="lista__titulo">Disponíveis agora</h2>
+        <ul class="lista__cartoes" id="lista-disponivel"></ul>
+      </section>
+
+      <section id="secao-ocupado" hidden>
+        <h2 class="lista__titulo">Ocupados</h2>
+        <ul class="lista__cartoes" id="lista-ocupado"></ul>
+      </section>
+
+      <p class="lista__vazia" id="vazia" hidden></p>
+      <p class="lista__nota" id="nota" role="status"></p>
+    </div>
+  </main>
+
+  <template id="modelo-chip">
+    <button class="chip" type="button" aria-pressed="false">
+      <span class="chip__icone" aria-hidden="true"></span>
+      <span class="chip__nome"></span>
+    </button>
+  </template>
+
+  <template id="modelo-cartao">
+    <li class="cartao">
+      <span class="avatar" aria-hidden="true"></span>
+      <div class="cartao__texto">
+        <p class="cartao__nome"></p>
+        <p class="cartao__oficio"></p>
+      </div>
+      <span class="badge"></span>
+    </li>
+  </template>
+</body>
+</html>

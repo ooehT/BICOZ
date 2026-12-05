@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Esqueci minha senha</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/acesso.css">
+  <script type="module" src="/static/js/esqueci-senha.js"></script>
+</head>
+<body>
+  <!-- Esqueci minha senha: sem desenho no Figma, baseada na tela 00.
+       A troca é feita pela administração: flask --app app redefinir-senha <e-mail> -->
+  <main class="tela acesso">
+    <header class="marca">
+      <div class="marca__logo" aria-hidden="true">🏠</div>
+      <h1 class="marca__nome">Esqueci minha senha</h1>
+      <p class="marca__frase">A administração redefine a senha para você</p>
+    </header>
+
+    <ol class="passos">
+      <li>Fale com a administração do BICOZ.</li>
+      <li>Informe o e-mail da sua conta.</li>
+      <li>Entre com a nova senha que você receber.</li>
+    </ol>
+
+    <a class="botao" href="/">Voltar ao login</a>
+
+    <footer class="acesso__rodape">
+      <p>Não tem conta? <a class="link" href="/criar-conta">Criar conta</a></p>
+    </footer>
+  </main>
+</body>
+</html>

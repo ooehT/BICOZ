@@ -114,8 +114,15 @@
   border: 1px solid var(--cor-borda);
   border-radius: 4px;
   background: var(--cor-superficie);
-  color: var(--cor-texto);
   font-size: 15px;
   font-weight: 700;
-  text-decoration: none;
+}
+
+.painel__perfil:disabled {
+  color: var(--cor-texto-suave);
+  cursor: default;
+}
+
+.painel__perfil small {
+  font-weight: 500;
 }

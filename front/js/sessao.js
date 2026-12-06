@@ -1,12 +1,14 @@
 // Controle de sessão das páginas internas.
 import { INICIO, logout, usuarioAtual } from "./api.js";
 
-// Devolve o usuário se a página é a do perfil dele; senão redireciona e devolve null.
+// Devolve o usuário se a página é a do perfil dele (a inicial ou uma subpágina, como
+// /prestador/perfil); senão redireciona e devolve null.
 // Falha de conexão segue como exceção para a página mostrar.
 export async function conferirSessao() {
   try {
     const usuario = await usuarioAtual();
-    if (location.pathname === INICIO[usuario.papel]) return usuario;
+    const inicio = INICIO[usuario.papel];
+    if (location.pathname === inicio || location.pathname.startsWith(inicio + "/")) return usuario;
     location.replace(INICIO[usuario.papel]);
   } catch (erro) {
     if (erro.status !== 401) throw erro;

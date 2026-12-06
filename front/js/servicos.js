@@ -1,4 +1,5 @@
 import { categorias, lerAviso, prestadores } from "./api.js";
+import { abrirContato } from "./contato.js";
 import { pintarAvatar, pintarBadge } from "./prestador.js";
 import { conferirSessao, ligarSair } from "./sessao.js";
 
@@ -60,13 +61,16 @@ async function carregarCategorias() {
 // ---------- lista ----------
 
 function criarCartao(p) {
-  const cartao = document.getElementById("modelo-cartao").content.firstElementChild.cloneNode(true);
+  const item = document.getElementById("modelo-cartao").content.firstElementChild.cloneNode(true);
+  const cartao = item.querySelector(".cartao");
+  cartao.dataset.id = p.id;
   cartao.classList.toggle("cartao--ocupado", p.status === "ocupado");
+  cartao.addEventListener("click", () => abrirContato(p)); // tela 02
   cartao.querySelector(".cartao__nome").textContent = p.nome;
   cartao.querySelector(".cartao__oficio").textContent = p.oficio;
   pintarAvatar(cartao.querySelector(".avatar"), p);
   pintarBadge(cartao.querySelector(".badge"), p.status);
-  return cartao;
+  return item;
 }
 
 // "2 eletricistas ocupados ocultos". Ofícios que não são nome de profissão

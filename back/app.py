@@ -117,8 +117,15 @@ def create_app(database="bicoz.db"):
     def pagina_servicos():
         return app.send_static_file("servicos.html")
 
-    # Provisório, até as telas 03 e 05 existirem.
     @app.get("/prestador")
+    def pagina_prestador():
+        return app.send_static_file("painel-prestador.html")
+
+    @app.get("/prestador/perfil")
+    def pagina_perfil_prestador():
+        return app.send_static_file("perfil-prestador.html")
+
+    # Provisório, até a tela 05 existir.
     @app.get("/admin")
     def pagina_em_breve():
         return app.send_static_file("em-breve.html")

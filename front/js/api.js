@@ -35,6 +35,8 @@ export const prestadores = (categoriaId, apenasDisponiveis) => {
   if (categoriaId !== null) filtros.set("categoria_id", categoriaId);
   return chamar("GET", `/prestadores?${filtros}`);
 };
+export const prestador = (id) => chamar("GET", `/prestadores/${id}`);
+export const definirStatus = (id, status) => chamar("PATCH", `/prestadores/${id}/status`, { status });
 export const logout = () => chamar("POST", "/logout");
 export const usuarioAtual = () => chamar("GET", "/me");
 

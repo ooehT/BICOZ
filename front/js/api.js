@@ -39,6 +39,9 @@ export const prestador = (id) => chamar("GET", `/prestadores/${id}`);
 export const definirStatus = (id, status) => chamar("PATCH", `/prestadores/${id}/status`, { status });
 // dados: nome, telefone, categoria_id e descricao (telas 04/04B).
 export const atualizarPerfil = (id, dados) => chamar("PUT", `/prestadores/${id}`, dados);
+// H08 · avaliações. dados: nota (1 a 5) e comentario (opcional).
+export const avaliacoes = (id) => chamar("GET", `/prestadores/${id}/avaliacoes`);
+export const avaliar = (id, dados) => chamar("POST", `/prestadores/${id}/avaliacoes`, dados);
 export const logout = () => chamar("POST", "/logout");
 export const usuarioAtual = () => chamar("GET", "/me");
 

@@ -504,6 +504,92 @@ class ListagemTest(BaseTest):
             self.assertEqual(self.morador.get("/api/prestadores?" + q).status_code, 400, q)
 
 
+class AvaliacoesTest(BaseTest):
+    def setUp(self):
+        super().setUp()
+        self.prestador = self.conta("prestador")
+        self.pid = self.novo(self.prestador).get_json()["id"]
+        self.url = f"/api/prestadores/{self.pid}/avaliacoes"
+        self.morador = self.morador_com_nome("ana@exemplo.com", "Ana Lima")
+
+    def morador_com_nome(self, email, nome):
+        c = self.app.test_client()
+        r = c.post("/api/usuarios", json={"email": email, "senha": SENHA, "papel": "morador",
+                                          "nome": nome, "telefone": "31998765432"})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(self.login(c, email).status_code, 200)
+        return c
+
+    def avaliar(self, cliente=None, **kw):
+        return (cliente or self.morador).post(self.url, json={"nota": 5, **kw})
+
+    def test_sem_avaliacoes(self):
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual((d["nota_media"], d["total"], d["avaliacoes"], d["pode_avaliar"]),
+                         (None, 0, [], True))
+        p = self.morador.get("/api/prestadores").get_json()["prestadores"][0]
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (None, 0))
+
+    def test_media_aparece_no_detalhe_e_na_lista(self):
+        self.assertEqual(self.avaliar(nota=5, comentario="  Rápido!\r\nRecomendo  ").status_code, 201)
+        outro = self.morador_com_nome("bia@exemplo.com", "Bia")
+        self.avaliar(outro, nota=4)
+        terceiro = self.morador_com_nome("caio@exemplo.com", "Caio")
+        self.avaliar(terceiro, nota=4)
+        p = self.morador.get(f"/api/prestadores/{self.pid}").get_json()
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (4.3, 3))
+        p = self.morador.get("/api/prestadores").get_json()["prestadores"][0]
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (4.3, 3))
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual([a["autor"] for a in d["avaliacoes"]], ["Caio", "Bia", "Ana"])
+        self.assertEqual(d["avaliacoes"][-1]["comentario"], "Rápido!\nRecomendo")
+
+    def test_nota_e_comentario_invalidos(self):
+        for nota in (0, 6, "5", 3.5, True, None, []):
+            self.assertEqual(self.avaliar(nota=nota).status_code, 400, nota)
+        self.assertEqual(self.avaliar(comentario="x" * 301).status_code, 400)
+        self.assertEqual(self.avaliar(comentario=5).status_code, 400)
+        self.assertEqual(self.avaliar(comentario="x" * 300).status_code, 201)
+
+    def test_so_morador_avalia(self):
+        self.assertEqual(self.avaliar(self.client).status_code, 401)
+        self.assertEqual(self.avaliar(self.prestador).status_code, 403)
+        self.assertFalse(self.prestador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_prestador_inexistente(self):
+        self.assertEqual(self.morador.post("/api/prestadores/999/avaliacoes",
+                                           json={"nota": 5}).status_code, 404)
+        self.assertEqual(self.morador.get("/api/prestadores/999/avaliacoes").status_code, 404)
+
+    def test_uma_por_atendimento_com_24h_de_intervalo(self):
+        self.assertEqual(self.avaliar().status_code, 201)
+        self.assertFalse(self.morador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.avaliar(nota=1).status_code, 409)
+        # Outro morador pode avaliar o mesmo prestador.
+        self.assertEqual(self.avaliar(self.morador_com_nome("bia@exemplo.com", "Bia")).status_code, 201)
+        # Passadas 24 h, a Ana avalia um novo atendimento.
+        self.sql("""UPDATE avaliacoes SET criado_em =
+                    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-25 hours')""")
+        self.assertTrue(self.morador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.avaliar(nota=3).status_code, 201)
+        self.assertEqual(self.morador.get(self.url).get_json()["total"], 3)
+
+    def test_mostra_so_as_mais_recentes(self):
+        for i in range(db.AVALIACOES_POR_PAGINA + 2):
+            self.sql(f"""INSERT INTO avaliacoes (prestador_id, usuario_id, nota, criado_em)
+                         VALUES ({self.pid}, 1, 4, '2026-01-{i + 1:02d}T00:00:00.000Z')""")
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual(d["total"], db.AVALIACOES_POR_PAGINA + 2)
+        self.assertEqual(len(d["avaliacoes"]), db.AVALIACOES_POR_PAGINA)
+        self.assertEqual(d["avaliacoes"][0]["criado_em"][:10], f"2026-01-{db.AVALIACOES_POR_PAGINA + 2:02d}")
+
+    def test_autor_sem_nome_aparece_como_morador(self):
+        morador = self.conta("morador")  # conta antiga, sem nome
+        self.avaliar(morador)
+        self.assertEqual(self.morador.get(self.url).get_json()["avaliacoes"][0]["autor"], "Morador")
+
+
 class MigracaoTest(unittest.TestCase):
     def test_usuarios_antigos_ganham_nome_e_telefone(self):
         conn = db.conectar(":memory:")

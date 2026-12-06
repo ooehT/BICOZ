@@ -1,6 +1,7 @@
 import { categorias, lerAviso, prestadores } from "./api.js";
 import { abrirContato } from "./contato.js";
-import { pintarAvatar, pintarBadge } from "./prestador.js";
+import { definirPapel } from "./avaliacoes.js";
+import { pintarAvatar, pintarBadge, textoNota } from "./prestador.js";
 import { conferirSessao, ligarSair } from "./sessao.js";
 
 const INTERVALO_MS = 1500; // status em tempo real; o RNF02 pede menos de 2 s
@@ -76,6 +77,7 @@ function criarCartao(p) {
     nome.append(voce);
   }
   cartao.querySelector(".cartao__oficio").textContent = p.oficio;
+  cartao.querySelector(".cartao__nota").textContent = textoNota(p);
   pintarAvatar(cartao.querySelector(".avatar"), p);
   pintarBadge(cartao.querySelector(".badge"), p.status);
   return item;
@@ -158,6 +160,7 @@ async function iniciar() {
   try {
     const usuario = await conferirSessao({ tambemPara: ["prestador"] });
     if (!usuario) return;
+    definirPapel(usuario.papel);
     if (usuario.papel === "prestador") {
       meuPrestadorId = usuario.prestador_id;
       document.getElementById("voltar-status").hidden = false;

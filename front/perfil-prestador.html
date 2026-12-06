@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/componentes.css">
   <link rel="stylesheet" href="/static/css/perfil.css">
+  <link rel="stylesheet" href="/static/css/avaliacoes.css">
   <script type="module" src="/static/js/perfil.js"></script>
 </head>
 <body>
@@ -44,10 +45,20 @@
             <dt>Telefone</dt>
             <dd id="telefone"></dd>
           </div>
+          <div class="perfil__linha">
+            <dt>Avaliação</dt>
+            <dd id="nota"></dd>
+          </div>
         </dl>
 
         <h2 class="perfil__titulo">Descrição</h2>
         <p class="perfil__descricao" id="descricao"></p>
+
+        <section class="avaliacoes perfil__avaliacoes" aria-labelledby="avaliacoes-titulo">
+          <h2 class="avaliacoes__titulo" id="avaliacoes-titulo">Avaliações recentes</h2>
+          <ul class="avaliacoes__lista" id="avaliacoes-lista"></ul>
+          <p class="avaliacoes__vazia" id="avaliacoes-vazia" hidden>Você ainda não recebeu avaliações.</p>
+        </section>
       </div>
     </div>
 

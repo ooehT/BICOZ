@@ -209,6 +209,25 @@ def create_app(database="bicoz.db"):
             return jsonify(erro="Prestador não encontrado."), 404
         return jsonify(p)
 
+    # H08 — avaliações do prestador (painel 02). "pode_avaliar" é do usuário logado.
+    @app.get(f"/api/prestadores/<int(max={db.ID_MAX}):pid>/avaliacoes")
+    @exige_login()
+    def listar_avaliacoes(pid):
+        r = db.listar_avaliacoes(get_conn(), pid)
+        if r is None:
+            return jsonify(erro="Prestador não encontrado."), 404
+        return jsonify({**r, "pode_avaliar": db.pode_avaliar(get_conn(), pid, g.usuario)})
+
+    # Body: {"nota": 1..5, "comentario": "opcional"}. Só morador.
+    @app.post(f"/api/prestadores/<int(max={db.ID_MAX}):pid>/avaliacoes")
+    @exige_login("morador")
+    def avaliar(pid):
+        d = corpo_json()
+        a = db.criar_avaliacao(get_conn(), pid, g.usuario["id"], d.get("nota"), d.get("comentario"))
+        if a is None:
+            return jsonify(erro="Prestador não encontrado."), 404
+        return jsonify(a), 201
+
     def erro_se_nao_for_dono(pid):
         if db.buscar_prestador(get_conn(), pid) is None:
             return jsonify(erro="Prestador não encontrado."), 404

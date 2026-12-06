@@ -1,6 +1,7 @@
 // Tela 06 · O prestador vê o próprio perfil como os moradores o veem (H02).
-import { lerAviso, prestador as buscarPrestador } from "./api.js";
-import { pintarAvatar, pintarBadge } from "./prestador.js";
+import { avaliacoes, lerAviso, prestador as buscarPrestador } from "./api.js";
+import { desenharAvaliacoes } from "./avaliacoes.js";
+import { pintarAvatar, pintarBadge, textoNota } from "./prestador.js";
 import { conferirSessao } from "./sessao.js";
 import { formatarTelefone } from "./telefone.js";
 
@@ -21,6 +22,7 @@ function desenhar(p) {
   $("oficio-topo").textContent = p.oficio;
   $("oficio").textContent = p.oficio;
   $("telefone").textContent = formatarTelefone(p.telefone);
+  $("nota").textContent = textoNota(p);
   const descricao = p.descricao?.trim();
   $("descricao").textContent = descricao || "Você ainda não escreveu uma descrição.";
   $("descricao").classList.toggle("perfil__descricao--vazia", !descricao);
@@ -36,7 +38,12 @@ async function carregar() {
       mostrarErro("Sua conta ainda não tem perfil de prestador. Fale com a administração.");
       return;
     }
-    desenhar(await buscarPrestador(usuario.prestador_id));
+    const [p, a] = await Promise.all([
+      buscarPrestador(usuario.prestador_id),
+      avaliacoes(usuario.prestador_id),
+    ]);
+    desenhar(p);
+    desenharAvaliacoes($("avaliacoes-lista"), $("avaliacoes-vazia"), a.avaliacoes);
     mostrarErro("");
   } catch (e) {
     if (e.status === 401) {

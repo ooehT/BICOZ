@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/static/css/componentes.css">
   <link rel="stylesheet" href="/static/css/servicos.css">
   <link rel="stylesheet" href="/static/css/contato.css">
+  <link rel="stylesheet" href="/static/css/avaliacoes.css">
   <script type="module" src="/static/js/servicos.js"></script>
 </head>
 <body>
@@ -68,6 +69,7 @@
         <span class="cartao__texto">
           <span class="cartao__nome"></span>
           <span class="cartao__oficio"></span>
+          <span class="cartao__nota"></span>
         </span>
         <span class="badge"></span>
       </button>
@@ -83,6 +85,7 @@
         <div class="cartao__texto">
           <h2 class="cartao__nome" id="contato-nome"></h2>
           <p class="cartao__oficio" id="contato-oficio"></p>
+          <p class="cartao__nota" id="contato-nota"></p>
         </div>
         <span class="badge" id="contato-badge"></span>
       </div>
@@ -92,6 +95,46 @@
       <p class="folha__descricao" id="contato-descricao" hidden></p>
       <a class="botao botao--whatsapp" id="contato-whatsapp" target="_blank" rel="noopener">Chamar no WhatsApp</a>
       <a class="botao botao--contorno" id="contato-ligar">Ligar</a>
+
+      <!-- H08 · Avaliações -->
+      <section class="avaliacoes" id="avaliacoes" aria-labelledby="avaliacoes-titulo">
+        <div class="avaliacoes__topo">
+          <h3 class="avaliacoes__titulo" id="avaliacoes-titulo">Avaliações</h3>
+          <button class="link avaliacoes__abrir" id="avaliar-abrir" type="button" hidden>
+            <span aria-hidden="true">★</span> Avaliar
+          </button>
+        </div>
+        <p class="avaliacoes__aviso" id="avaliar-aviso" role="status" hidden></p>
+        <p class="mensagem mensagem--erro" id="avaliacoes-erro" role="alert" hidden></p>
+
+        <form class="avaliar" id="form-avaliacao" novalidate hidden>
+          <fieldset class="estrelas">
+            <legend class="avaliar__rotulo">Sua nota</legend>
+            <div class="estrelas__linha">
+              <label class="estrelas__opcao" data-nota="1"><input class="so-leitor" type="radio" name="nota" value="1"><span aria-hidden="true">★</span><span class="so-leitor">1 estrela</span></label>
+              <label class="estrelas__opcao" data-nota="2"><input class="so-leitor" type="radio" name="nota" value="2"><span aria-hidden="true">★</span><span class="so-leitor">2 estrelas</span></label>
+              <label class="estrelas__opcao" data-nota="3"><input class="so-leitor" type="radio" name="nota" value="3"><span aria-hidden="true">★</span><span class="so-leitor">3 estrelas</span></label>
+              <label class="estrelas__opcao" data-nota="4"><input class="so-leitor" type="radio" name="nota" value="4"><span aria-hidden="true">★</span><span class="so-leitor">4 estrelas</span></label>
+              <label class="estrelas__opcao" data-nota="5"><input class="so-leitor" type="radio" name="nota" value="5"><span aria-hidden="true">★</span><span class="so-leitor">5 estrelas</span></label>
+              <span class="estrelas__nome" id="estrelas-nome" aria-hidden="true">Toque nas estrelas</span>
+            </div>
+          </fieldset>
+
+          <label class="avaliar__rotulo" for="avaliacao-comentario">Comentário <span class="avaliar__opcional">(opcional)</span></label>
+          <div class="campo__caixa campo__caixa--area">
+            <textarea id="avaliacao-comentario" name="comentario" maxlength="300" rows="3"
+                      placeholder="Como foi o atendimento?" aria-describedby="avaliacao-contador"></textarea>
+          </div>
+          <p class="avaliar__contador" id="avaliacao-contador">0/300</p>
+
+          <p class="mensagem mensagem--erro" id="avaliacao-erro" role="alert" hidden></p>
+          <button class="botao" type="submit">Enviar avaliação</button>
+          <button class="link avaliar__cancelar" id="avaliar-cancelar" type="button">Cancelar</button>
+        </form>
+
+        <ul class="avaliacoes__lista" id="avaliacoes-lista"></ul>
+        <p class="avaliacoes__vazia" id="avaliacoes-vazia" hidden>Ninguém avaliou este prestador ainda.</p>
+      </section>
       <button class="so-leitor" id="contato-fechar" type="button">Fechar</button>
     </div>
   </dialog>

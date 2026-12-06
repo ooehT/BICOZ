@@ -46,30 +46,6 @@
   margin-bottom: auto;
 }
 
-.campo__caixa--area {
-  height: auto;
-}
-
-.campo__caixa--area textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: 140px;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: inherit;
-  outline: 0;
-  background: none;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.5;
-  resize: vertical;
-}
-
-.campo__caixa--area textarea::placeholder {
-  color: var(--cor-texto-suave);
-  opacity: 1;
-}
-
 .editar__contador {
   text-align: right;
 }

@@ -10,9 +10,9 @@ Este documento liga cada tela do Figma à rota, aos arquivos e às rotas da API 
 | — | Criar conta | `/criar-conta` | Morador e prestador | H02 | `criar-conta.html`, `js/criar-conta.js`, `css/acesso.css` |
 | — | Esqueci minha senha | `/esqueci-senha` | Todos | — | `esqueci-senha.html`, `js/esqueci-senha.js`, `css/acesso.css` |
 | 01 / 01B | Serviços disponíveis | `/servicos` | Morador (prestador também vê) | H03, H04, H07 | `servicos.html`, `js/servicos.js`, `css/servicos.css` |
-| 02 | Detalhes e contato | painel sobre `/servicos` | Morador (prestador também vê) | H05 | `js/contato.js`, `css/contato.css` |
+| 02 | Detalhes, contato e avaliações | painel sobre `/servicos` | Morador (prestador também vê) | H05, H08 | `js/contato.js`, `js/avaliacoes.js`, `css/contato.css`, `css/avaliacoes.css` |
 | 03A / 03B | Meu status | `/prestador` | Prestador | H01 | `painel-prestador.html`, `js/painel.js`, `css/painel.css` |
-| 06 | Meu perfil | `/prestador/perfil` | Prestador | H01, H02 | `perfil-prestador.html`, `js/perfil.js`, `css/perfil.css` |
+| 06 | Meu perfil | `/prestador/perfil` | Prestador | H01, H02, H08 | `perfil-prestador.html`, `js/perfil.js`, `css/perfil.css` |
 | 04 / 04B | Editar perfil | `/prestador/perfil/editar` | Prestador | H02 | `editar-perfil.html`, `js/editar-perfil.js`, `css/editar.css` |
 
 As telas "Criar conta" e "Esqueci minha senha" não têm desenho próprio no Figma. Elas seguem o visual da tela 00.
@@ -60,6 +60,7 @@ flowchart TD
 - Chips de categoria (H04): tocar no chip ativo volta a mostrar todas.
 - Interruptor "Apenas Disponíveis" (H07): esconde os ocupados e informa quantos ficaram ocultos.
 - Os disponíveis aparecem primeiro; os ocupados vêm no fim, com o card acinzentado (H03).
+- Cada card mostra a nota média e o total de avaliações, por exemplo "★ 4,9 (48 avaliações)" (H08).
 - A lista é atualizada a cada 1,5 s (RNF02: menos de 2 s). Com a aba escondida, a página não consulta o servidor.
 - O prestador também pode abrir a lista, pelo botão "Ver lista de serviços" da tela 03. Para ele, o topo mostra "← Meu status" e o próprio card aparece com "(você)".
 - API: `GET /api/categorias`, `GET /api/prestadores?categoria_id=&apenas_disponiveis=`.
@@ -68,7 +69,9 @@ flowchart TD
 - Abre ao tocar num card. Mostra nome, ofício, status, telefone e descrição.
 - **Chamar no WhatsApp** abre `wa.me` com uma mensagem pronta. **Ligar** abre o discador (`tel:`).
 - O status no painel é atualizado a cada 1,5 s. Para fechar, toque no fundo escuro ou aperte Esc.
-- API: `GET /api/prestadores/<id>`.
+- **Avaliações (H08):** abaixo dos botões aparecem as 10 avaliações mais recentes, com estrelas, primeiro nome do autor, data e comentário. O morador toca em **★ Avaliar**, escolhe de 1 a 5 estrelas e pode escrever um comentário opcional de até 300 caracteres.
+- Regra: uma avaliação por atendimento. O mesmo morador só avalia o mesmo prestador de novo depois de 24 horas. O prestador vê as avaliações, mas não avalia.
+- API: `GET /api/prestadores/<id>`, `GET /api/prestadores/<id>/avaliacoes` (traz `pode_avaliar` para o usuário logado), `POST /api/prestadores/<id>/avaliacoes` com `{"nota": 1..5, "comentario": "..."}`.
 
 ### 03A / 03B · Meu status — `/prestador`
 - O cartão grande é verde (disponível) ou vermelho (ocupado). O cartão inteiro é o botão: um toque troca o status (H01).
@@ -77,8 +80,9 @@ flowchart TD
 - API: `GET /api/me`, `GET /api/prestadores/<id>`, `PATCH /api/prestadores/<id>/status` com `{"status": "disponivel" | "ocupado"}`.
 
 ### 06 · Meu perfil — `/prestador/perfil`
-- Mostra o perfil como os moradores o veem: ofício, telefone e descrição.
-- API: `GET /api/me`, `GET /api/prestadores/<id>`.
+- Mostra o perfil como os moradores o veem: ofício, telefone, avaliação média e descrição.
+- Abaixo, as avaliações recentes que o prestador recebeu.
+- API: `GET /api/me`, `GET /api/prestadores/<id>`, `GET /api/prestadores/<id>/avaliacoes`.
 
 ### 04 / 04B · Editar perfil — `/prestador/perfil/editar`
 - O formulário abre preenchido com nome, telefone, ofício e descrição (até 500 caracteres).
@@ -91,7 +95,8 @@ flowchart TD
 
 | Onde | Figma | Implementado | Motivo |
 |---|---|---|---|
-| 01, 01B, 02, 06 | Nota em estrelas e número de avaliações | Removido | H08 está fora do escopo do semestre; não há avaliações para mostrar |
+| 02 | Só a nota | Nota, lista de avaliações e formulário "Avaliar" | O Figma não tem tela para avaliar; tudo fica no painel de contato |
+| 06 | Só a nota | Nota e avaliações recentes | O prestador vê o que dizem dele |
 | 02 | — | Aviso "Ocupado agora: pode demorar a responder." | O morador pode chamar mesmo assim, mas fica avisado |
 | 03 | Sem botão de sair | Link **Sair** no topo | O prestador não tinha como sair |
 | 06, 04 | Sem botão de voltar | **← Voltar** no topo | Navegação no celular |
@@ -107,7 +112,9 @@ flowchart TD
 | `js/sessao.js` | Confere o login e o perfil nas páginas internas; botão Sair |
 | `js/formulario.js` | Validação, mensagens de erro e envio dos formulários |
 | `js/telefone.js` | Máscara e validação do telefone (mesmas regras do back) |
-| `js/prestador.js` | Avatar com iniciais e selo Disponível/Ocupado |
+| `js/prestador.js` | Avatar com iniciais, selo Disponível/Ocupado e texto da nota ("★ 4,9 (48 avaliações)") |
+| `js/avaliacoes.js` | Lista de avaliações (telas 02 e 06) e formulário com estrelas (tela 02) |
+| `css/avaliacoes.css` | Visual das avaliações e das estrelas |
 | `css/tokens.css` | Cores, raios e medidas do Figma (seção 7) |
 | `css/componentes.css` | Base, botões, campos, mensagens, card, painel que sobe e interruptor |
 
@@ -138,6 +145,7 @@ Definidos em `front/css/tokens.css`. Nas folhas de estilo, use sempre as variáv
 | `--cor-ocupado` | `#dc2626` | Ocupado, erros de campo |
 | `--cor-primaria` | `#1d4ed8` | Botões, links, chip ativo |
 | `--cor-whatsapp` | `#25d366` | Botão do WhatsApp |
+| `--cor-estrela` | `#f59e0b` | Estrelas das avaliações |
 | `--cor-texto` | `#111827` | Texto principal |
 | `--cor-texto-secundario` | `#6b7280` | Legendas e dicas |
 | `--cor-texto-suave` | `#9ca3af` | Placeholders, botão desativado |

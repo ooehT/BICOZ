@@ -99,12 +99,18 @@
   }
 }
 
-/* ---------- meu perfil ---------- */
-.painel__perfil {
+/* ---------- lista de serviços e meu perfil ---------- */
+.painel__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.painel__link {
   display: grid;
   place-items: center;
   height: var(--altura-botao);
-  margin-top: auto;
   border: 1px solid var(--cor-borda);
   border-radius: 4px;
   background: var(--cor-superficie);

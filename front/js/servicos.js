@@ -17,6 +17,7 @@ let categoriaAtiva = null; // null = todas
 let pedidoAtual = 0; // descarta respostas de filtros antigos
 let temporizador = null;
 let ultimaResposta = null; // só redesenha quando algo muda
+let meuPrestadorId = null; // quando quem está vendo é um prestador
 
 function mostrar(elemento, texto) {
   elemento.textContent = texto ?? "";
@@ -53,7 +54,7 @@ async function carregarCategorias() {
   const novas = await categorias();
   if (JSON.stringify(novas) === JSON.stringify(listaCategorias)) return;
   listaCategorias = novas;
-  // O admin pode ter desativado a categoria selecionada.
+  // A categoria selecionada pode ter sido desativada no banco.
   if (!novas.some((c) => c.id === categoriaAtiva)) categoriaAtiva = null;
   desenharChips();
 }
@@ -66,22 +67,32 @@ function criarCartao(p) {
   cartao.dataset.id = p.id;
   cartao.classList.toggle("cartao--ocupado", p.status === "ocupado");
   cartao.addEventListener("click", () => abrirContato(p)); // tela 02
-  cartao.querySelector(".cartao__nome").textContent = p.nome;
+  const nome = cartao.querySelector(".cartao__nome");
+  nome.textContent = p.nome;
+  if (p.id === meuPrestadorId) {
+    const voce = document.createElement("span");
+    voce.className = "cartao__voce";
+    voce.textContent = " (você)";
+    nome.append(voce);
+  }
   cartao.querySelector(".cartao__oficio").textContent = p.oficio;
   pintarAvatar(cartao.querySelector(".avatar"), p);
   pintarBadge(cartao.querySelector(".badge"), p.status);
   return item;
 }
 
-// "2 eletricistas ocupados ocultos". Ofícios que não são nome de profissão
-// (ex.: "Gás") usam "prestadores".
+// "2 eletricistas ocupados ocultos", "2 entregadores de gás ocupados ocultos".
+// Só a primeira palavra vai para o plural. Ofícios que não são nome de profissão
+// (ex.: "Frete") usam "prestadores".
 function textoOcultos(quantos) {
   if (!quantos) return "";
   const oficio = listaCategorias.find((c) => c.id === categoriaAtiva)?.oficio.toLowerCase() ?? "";
+  const [palavra, ...resto] = oficio.split(" ");
+  const complemento = resto.length ? " " + resto.join(" ") : "";
   const um = quantos === 1;
   let quem = um ? "prestador" : "prestadores";
-  if (/(ista|eiro|eira)$/.test(oficio)) quem = um ? oficio : oficio + "s";
-  else if (/or$/.test(oficio)) quem = um ? oficio : oficio + "es";
+  if (/(ista|eiro|eira)$/.test(palavra)) quem = um ? oficio : palavra + "s" + complemento;
+  else if (/or$/.test(palavra)) quem = um ? oficio : palavra + "es" + complemento;
   const estado = um ? "ocupado oculto" : "ocupados ocultos";
   return `${quantos} ${quem} ${estado} · desligue o filtro para ver todos`;
 }
@@ -145,7 +156,12 @@ ligarSair(document.getElementById("sair"), (texto) => mostrar(erro, texto));
 
 async function iniciar() {
   try {
-    if (!(await conferirSessao())) return;
+    const usuario = await conferirSessao({ tambemPara: ["prestador"] });
+    if (!usuario) return;
+    if (usuario.papel === "prestador") {
+      meuPrestadorId = usuario.prestador_id;
+      document.getElementById("voltar-status").hidden = false;
+    }
   } catch (e) {
     mostrar(erro, e.message);
     temporizador = setTimeout(iniciar, INTERVALO_MS);
@@ -156,7 +172,7 @@ async function iniciar() {
   // Aba escondida não consulta o servidor; ao voltar, atualiza na hora.
   document.addEventListener("visibilitychange", async () => {
     if (document.hidden) return;
-    await carregarCategorias().catch(() => {}); // o admin pode ter mudado as categorias
+    await carregarCategorias().catch(() => {}); // as categorias podem ter mudado
     mudarFiltro();
   });
 }

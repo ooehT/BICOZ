@@ -11,14 +11,14 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 CATEGORIAS_PADRAO = [
     ("Elétrica", "Eletricista", "⚡", 1),
     ("Encanamento", "Encanador", "🔧", 1),
-    ("Gás", "Gás", "🔥", 1),
+    ("Gás", "Entregador de gás", "🔥", 1),
     ("Chaveiro", "Chaveiro", "🔑", 1),
     ("Frete", "Frete", "🚚", 1),
     ("Faxina", "Faxina", "🧹", 0),
 ]
 
 STATUS_VALIDOS = ("disponivel", "ocupado")
-PAPEIS = ("morador", "prestador", "admin")
+PAPEIS = ("morador", "prestador")
 
 # [0-9] em vez de \d: \d também aceita dígitos de outros alfabetos.
 TELEFONE_RE = re.compile(r"[0-9]{2}9[0-9]{8}")  # DDD + 9XXXX-XXXX (tela 04)
@@ -26,8 +26,6 @@ ID_RE = re.compile(r"[0-9]{1,19}")
 EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+")
 ID_MAX = 2**63 - 1  # maior INTEGER do SQLite
 NOME_MAX = 100
-CATEGORIA_MAX = 40
-ICONE_MAX = 8
 DESCRICAO_MAX = 500
 EMAIL_MAX = 254
 SENHA_MIN, SENHA_MAX = 8, 128
@@ -92,11 +90,12 @@ def _migrar(conn):
             conn.execute("ALTER TABLE categorias ADD COLUMN oficio TEXT NOT NULL DEFAULT ''")
             conn.execute("ALTER TABLE categorias ADD COLUMN ordem INTEGER NOT NULL DEFAULT 999")
             conn.execute("UPDATE categorias SET oficio = nome")
+            # Procura também pelo nome: o ofício de Gás era "Gás" naquela época.
             for ordem, (nome, oficio, icone, _) in enumerate(CATEGORIAS_PADRAO, 1):
                 conn.execute(
                     """UPDATE OR IGNORE categorias SET nome = ?, icone = ?, ordem = ?
-                       WHERE oficio = ?""",
-                    (nome, icone, ordem, oficio),
+                       WHERE oficio IN (?, ?)""",
+                    (nome, icone, ordem, oficio, nome),
                 )
             _inserir_categorias_padrao(conn)  # só as que ainda não existem
         conn.commit()
@@ -108,8 +107,13 @@ def _migrar(conn):
 def init_db(conn):
     _migrar(conn)
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-    # Só em banco novo: senão, uma categoria renomeada pelo Admin (tela 05)
-    # voltaria com o nome antigo a cada reinício.
+    # Bancos criados antes de 06/12/2026 tinham "Gás" também como ofício. Só troca
+    # se ainda estiver como veio; um ofício alterado no banco fica como está.
+    conn.execute(
+        "UPDATE categorias SET oficio = 'Entregador de gás' WHERE nome = 'Gás' AND oficio = 'Gás'"
+    )
+    # Só em banco novo: senão, uma categoria alterada no banco voltaria
+    # com o nome antigo a cada reinício.
     if conn.execute("SELECT 1 FROM categorias").fetchone() is None:
         _inserir_categorias_padrao(conn)
     conn.commit()
@@ -127,13 +131,6 @@ def validar_texto(valor, campo, maximo):
     if len(valor) > maximo or not valor.isprintable():
         raise ErroValidacao(f"{campo} inválido: use até {maximo} caracteres, sem quebras de linha.")
     return valor
-
-
-def validar_icone(icone):
-    # Emojis compostos usam U+200D, que não conta como imprimível.
-    limpo = icone.replace("\u200d", "") if isinstance(icone, str) else icone
-    validar_texto(limpo, "Ícone", ICONE_MAX)
-    return icone.strip()
 
 
 def validar_descricao(descricao):
@@ -210,52 +207,6 @@ def buscar_categoria(conn, categoria_id):
     return dict(row) if row else None
 
 
-def _validar_nome_categoria(conn, nome, categoria_id=None):
-    nome = validar_texto(nome, "Nome", CATEGORIA_MAX)
-    # casefold: o NOCASE do SQLite não trata letras acentuadas.
-    for c in listar_categorias(conn, apenas_ativas=False):
-        if c["id"] != categoria_id and c["nome"].casefold() == nome.casefold():
-            raise ErroConflito("Já existe uma categoria com este nome.")
-    return nome
-
-
-def criar_categoria(conn, nome, icone, oficio=None):
-    """Cria categoria ativa, no fim da lista (H06). Sem ofício, usa o próprio nome."""
-    nome = _validar_nome_categoria(conn, nome)
-    icone = validar_icone(icone)
-    oficio = validar_texto(nome if oficio is None else oficio, "Ofício", CATEGORIA_MAX)
-    cur = conn.execute(
-        "INSERT INTO categorias (nome, oficio, icone) VALUES (?, ?, ?)", (nome, oficio, icone)
-    )
-    conn.commit()
-    return buscar_categoria(conn, cur.lastrowid)
-
-
-def atualizar_categoria(conn, categoria_id, dados):
-    """Altera só os campos presentes em dados: nome, oficio, icone, ativa (H06).
-    Retorna a categoria atualizada ou None se não existir."""
-    if buscar_categoria(conn, categoria_id) is None:
-        return None
-    campos = {}
-    if "nome" in dados:
-        campos["nome"] = _validar_nome_categoria(conn, dados["nome"], categoria_id)
-    if "oficio" in dados:
-        campos["oficio"] = validar_texto(dados["oficio"], "Ofício", CATEGORIA_MAX)
-    if "icone" in dados:
-        campos["icone"] = validar_icone(dados["icone"])
-    if "ativa" in dados:
-        if not isinstance(dados["ativa"], int) or dados["ativa"] not in (0, 1):
-            raise ErroValidacao("Campo 'ativa' deve ser true ou false.")
-        campos["ativa"] = int(dados["ativa"])
-    if not campos:
-        raise ErroValidacao("Informe nome, oficio, icone ou ativa.")
-    # Os nomes das colunas vêm só das chaves acima, nunca da requisição.
-    colunas = ", ".join(f"{c} = ?" for c in campos)
-    conn.execute(f"UPDATE categorias SET {colunas} WHERE id = ?", (*campos.values(), categoria_id))
-    conn.commit()
-    return buscar_categoria(conn, categoria_id)
-
-
 # ---------- usuários ----------
 
 
@@ -276,7 +227,7 @@ def _inserir_usuario(conn, email, senha, papel, telefone=None, nome=None):
 
 
 def criar_usuario(conn, email, senha, papel):
-    """Só a conta, sem nome, telefone nem perfil (usado para o admin)."""
+    """Só a conta, sem nome, telefone nem perfil (usado pelos testes)."""
     uid = _inserir_usuario(conn, validar_email(email), validar_senha(senha), papel)
     conn.commit()
     return buscar_usuario(conn, uid)

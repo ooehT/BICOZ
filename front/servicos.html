@@ -15,14 +15,17 @@
   <script type="module" src="/static/js/servicos.js"></script>
 </head>
 <body>
-  <!-- Telas 01 (filtro ligado) e 01B (filtro desligado) · Morador -->
+  <!-- Telas 01 (filtro ligado) e 01B (filtro desligado) · Morador; o prestador também vê -->
   <main class="tela servicos">
     <header class="topo">
       <div>
         <h1 class="topo__titulo"><span aria-hidden="true">🏠</span> Serviços disponíveis</h1>
         <p class="topo__frase">Ajuda rápida, perto de você</p>
       </div>
-      <button class="link topo__sair" id="sair" type="button">Sair</button>
+      <div class="topo__acoes">
+        <a class="link topo__voltar" id="voltar-status" href="/prestador" hidden><span aria-hidden="true">←</span> Meu status</a>
+        <button class="link topo__sair" id="sair" type="button">Sair</button>
+      </div>
     </header>
 
     <div class="chips" id="chips" role="group" aria-label="Categorias"></div>

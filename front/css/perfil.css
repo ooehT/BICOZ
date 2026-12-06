@@ -90,6 +90,9 @@
   padding: 0 20px 24px;
 }
 
-.perfil__rodape small {
-  font-weight: 500;
+.perfil__aviso {
+  margin-bottom: 12px;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
 }

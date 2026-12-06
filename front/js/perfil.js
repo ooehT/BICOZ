@@ -1,5 +1,5 @@
 // Tela 06 · O prestador vê o próprio perfil como os moradores o veem (H02).
-import { prestador as buscarPrestador } from "./api.js";
+import { lerAviso, prestador as buscarPrestador } from "./api.js";
 import { pintarAvatar, pintarBadge } from "./prestador.js";
 import { conferirSessao } from "./sessao.js";
 import { formatarTelefone } from "./telefone.js";
@@ -46,6 +46,11 @@ async function carregar() {
     mostrarErro(e.message);
   }
 }
+
+// "Perfil atualizado." quando vem da tela 04.
+const aviso = document.getElementById("aviso");
+aviso.textContent = lerAviso() ?? "";
+aviso.hidden = !aviso.textContent;
 
 carregar();
 // Ao voltar para a aba, mostra os dados mais recentes (ex.: status trocado em outra aba).

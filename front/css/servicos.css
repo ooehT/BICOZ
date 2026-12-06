@@ -25,8 +25,16 @@
   line-height: 1.31;
 }
 
-.topo__sair {
+.topo__acoes {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.topo__sair,
+.topo__voltar {
   padding: 6px 0;
   font-size: 13px;
 }
@@ -75,7 +83,7 @@
   line-height: 1.36;
 }
 
-/* ---------- interruptor ---------- */
+/* ---------- filtro "Apenas Disponíveis" ---------- */
 .filtro {
   display: flex;
   flex: none;
@@ -91,43 +99,10 @@
   font-weight: 700;
 }
 
-.interruptor {
-  position: relative;
-  width: 52px;
-  height: 30px;
-  margin: 0;
-  border-radius: 15px;
-  appearance: none;
-  background: #d1d5db;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.interruptor::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.15s;
-}
-
-.interruptor:checked {
-  background: var(--cor-disponivel);
-}
-
-.interruptor:checked::after {
-  transform: translateX(22px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .interruptor,
-  .interruptor::after {
-    transition: none;
-  }
+/* O prestador vê o próprio card marcado. */
+.cartao__voce {
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
 }
 
 /* ---------- lista ---------- */

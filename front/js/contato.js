@@ -1,6 +1,7 @@
 // Tela 02 · Detalhes e contato do prestador (H05). Painel que sobe sobre a lista.
 import { prestador as buscarPrestador } from "./api.js";
-import { pintarAvatar, pintarBadge } from "./prestador.js";
+import { abrirAvaliacoes, fecharAvaliacoes } from "./avaliacoes.js";
+import { pintarAvatar, pintarBadge, textoNota } from "./prestador.js";
 import { formatarTelefone } from "./telefone.js";
 
 const INTERVALO_MS = 1500; // mesmo ritmo da lista: o status muda em tempo real
@@ -11,6 +12,7 @@ const el = (id) => document.getElementById(`contato-${id}`);
 const avatar = el("avatar");
 const nome = el("nome");
 const oficio = el("oficio");
+const nota = el("nota");
 const badge = el("badge");
 const erro = el("erro");
 const ocupado = el("ocupado");
@@ -49,6 +51,7 @@ function desenhar(p) {
   ocupado.hidden = p.status !== "ocupado";
   nome.textContent = p.nome;
   oficio.textContent = p.oficio;
+  nota.textContent = textoNota(p);
   if ("telefone" in p) {
     telefone.textContent = formatarTelefone(p.telefone);
     mostrar(descricao, p.descricao?.trim());
@@ -97,10 +100,12 @@ export function abrirContato(p) {
   desenhar(p);
   folha.showModal();
   atualizar();
+  abrirAvaliacoes(p.id);
 }
 
 folha.addEventListener("close", () => {
   clearTimeout(temporizador);
+  fecharAvaliacoes();
   pedidoAtual++; // descarta a resposta que ainda estiver a caminho
   // A lista pode ter sido redesenhada com o painel aberto: devolve o foco ao cartão novo.
   if (!document.activeElement || document.activeElement === document.body) {

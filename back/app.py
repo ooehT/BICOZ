@@ -90,6 +90,8 @@ def create_app(database="bicoz.db"):
                 # A senha foi redefinida depois deste login: a sessão não vale mais.
                 if g.usuario and session.get("marca") != db.marca_da_senha(get_conn(), uid):
                     g.usuario = None
+                if g.usuario and g.usuario["papel"] not in db.PAPEIS:  # admin antigo
+                    g.usuario = None
                 if g.usuario is None:
                     return jsonify(erro="Faça login para continuar."), 401
                 if papeis and g.usuario["papel"] not in papeis:
@@ -121,12 +123,15 @@ def create_app(database="bicoz.db"):
     def pagina_prestador():
         return app.send_static_file("painel-prestador.html")
 
-    # Provisório, até a tela 05 existir.
-    @app.get("/admin")
-    def pagina_em_breve():
-        return app.send_static_file("em-breve.html")
+    @app.get("/prestador/perfil")
+    def pagina_perfil_prestador():
+        return app.send_static_file("perfil-prestador.html")
 
-    # Tela 00 — contas e login. Admin não se cadastra por aqui (ver comando criar-admin).
+    @app.get("/prestador/perfil/editar")
+    def pagina_editar_perfil():
+        return app.send_static_file("editar-perfil.html")
+
+    # Tela 00 — contas e login.
     @app.post("/api/usuarios")
     def criar_usuario():
         d = corpo_json()
@@ -139,7 +144,7 @@ def create_app(database="bicoz.db"):
         return jsonify(u), 201
 
     # O papel vem sempre do banco. O seletor da tela ("papel", opcional) só gera
-    # um aviso quando não bate com a conta; o admin usa qualquer opção.
+    # um aviso quando não bate com a conta.
     @app.post("/api/login")
     def login():
         d = corpo_json()
@@ -148,11 +153,14 @@ def create_app(database="bicoz.db"):
         u = db.autenticar(get_conn(), d["email"], d["senha"])
         if u is None:
             return jsonify(erro="E-mail ou senha incorretos."), 401
+        # Contas de admin de versões anteriores não têm mais tela.
+        if u["papel"] not in db.PAPEIS:
+            return jsonify(erro="Esta conta não tem acesso ao BICOZ."), 403
         session.clear()
         session["usuario_id"] = u["id"]
         session["marca"] = db.marca_da_senha(get_conn(), u["id"])
         aviso = None
-        if d.get("papel") and u["papel"] != "admin" and d["papel"] != u["papel"]:
+        if d.get("papel") and d["papel"] != u["papel"]:
             aviso = f"Esta conta é de {u['papel']}. Você entrou como {u['papel']}."
         return jsonify(usuario=u, aviso=aviso)
 
@@ -170,28 +178,6 @@ def create_app(database="bicoz.db"):
     @app.get("/api/categorias")
     def categorias():
         return jsonify(db.listar_categorias(get_conn()))
-
-    # Tela 05 (H06) — área restrita: todas as categorias, inclusive as desativadas.
-    @app.get("/api/admin/categorias")
-    @exige_login("admin")
-    def admin_categorias():
-        return jsonify(db.listar_categorias(get_conn(), apenas_ativas=False))
-
-    @app.post("/api/admin/categorias")
-    @exige_login("admin")
-    def criar_categoria():
-        d = corpo_json()
-        c = db.criar_categoria(get_conn(), d.get("nome"), d.get("icone"), d.get("oficio"))
-        return jsonify(c), 201
-
-    # Só os campos enviados mudam: nome, oficio, icone, ativa.
-    @app.patch(f"/api/admin/categorias/<int(max={db.ID_MAX}):cid>")
-    @exige_login("admin")
-    def atualizar_categoria(cid):
-        c = db.atualizar_categoria(get_conn(), cid, corpo_json())
-        if c is None:
-            return jsonify(erro="Categoria não encontrada."), 404
-        return jsonify(c)
 
     # H03, H04, H07 — ?categoria_id=1&apenas_disponiveis=true (ambos opcionais)
     @app.get("/api/prestadores")
@@ -223,6 +209,25 @@ def create_app(database="bicoz.db"):
             return jsonify(erro="Prestador não encontrado."), 404
         return jsonify(p)
 
+    # H08 — avaliações do prestador (painel 02). "pode_avaliar" é do usuário logado.
+    @app.get(f"/api/prestadores/<int(max={db.ID_MAX}):pid>/avaliacoes")
+    @exige_login()
+    def listar_avaliacoes(pid):
+        r = db.listar_avaliacoes(get_conn(), pid)
+        if r is None:
+            return jsonify(erro="Prestador não encontrado."), 404
+        return jsonify({**r, "pode_avaliar": db.pode_avaliar(get_conn(), pid, g.usuario)})
+
+    # Body: {"nota": 1..5, "comentario": "opcional"}. Só morador.
+    @app.post(f"/api/prestadores/<int(max={db.ID_MAX}):pid>/avaliacoes")
+    @exige_login("morador")
+    def avaliar(pid):
+        d = corpo_json()
+        a = db.criar_avaliacao(get_conn(), pid, g.usuario["id"], d.get("nota"), d.get("comentario"))
+        if a is None:
+            return jsonify(erro="Prestador não encontrado."), 404
+        return jsonify(a), 201
+
     def erro_se_nao_for_dono(pid):
         if db.buscar_prestador(get_conn(), pid) is None:
             return jsonify(erro="Prestador não encontrado."), 404
@@ -253,18 +258,6 @@ def create_app(database="bicoz.db"):
         if erro:
             return erro
         return jsonify(db.atualizar_status(get_conn(), pid, d.get("status")))
-
-    # flask --app app criar-admin admin@exemplo.com
-    @app.cli.command("criar-admin")
-    @click.argument("email")
-    @click.password_option("--senha", prompt="Senha", confirmation_prompt="Repita a senha")
-    def criar_admin(email, senha):
-        """Cria uma conta de administrador."""
-        try:
-            u = db.criar_usuario(get_conn(), email, senha, "admin")
-        except (db.ErroValidacao, db.ErroConflito) as e:
-            raise click.ClickException(str(e))
-        click.echo(f"Admin criado: {u['email']}")
 
     # flask --app app redefinir-senha pessoa@exemplo.com
     @app.cli.command("redefinir-senha")

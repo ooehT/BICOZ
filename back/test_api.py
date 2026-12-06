@@ -52,7 +52,7 @@ class PaginasTest(BaseTest):
         return r
 
     def test_paginas_existem(self):
-        for url in ("/", "/criar-conta", "/esqueci-senha", "/servicos", "/prestador", "/admin"):
+        for url in ("/", "/criar-conta", "/esqueci-senha", "/servicos", "/prestador"):
             r = self.get(url)
             self.assertEqual((r.status_code, r.mimetype), (200, "text/html"), url)
 
@@ -76,10 +76,20 @@ class CategoriasTest(BaseTest):
         self.assertEqual(self.listar(), [
             ("Elétrica", "Eletricista", "⚡"),
             ("Encanamento", "Encanador", "🔧"),
-            ("Gás", "Gás", "🔥"),
+            ("Gás", "Entregador de gás", "🔥"),
             ("Chaveiro", "Chaveiro", "🔑"),
             ("Frete", "Frete", "🚚"),
         ])
+
+    def test_oficio_de_gas_antigo_e_atualizado(self):
+        self.sql("UPDATE categorias SET oficio = 'Gás' WHERE nome = 'Gás'")
+        self.client = create_app(self.path).test_client()
+        self.assertEqual(self.listar()[2][1], "Entregador de gás")
+
+    def test_oficio_de_gas_alterado_no_banco_fica(self):
+        self.sql("UPDATE categorias SET oficio = 'Gasista' WHERE nome = 'Gás'")
+        self.client = create_app(self.path).test_client()
+        self.assertEqual(self.listar()[2][1], "Gasista")
 
     def test_categoria_renomeada_nao_volta_ao_reiniciar(self):
         self.sql("UPDATE categorias SET nome = 'Botijão' WHERE nome = 'Gás'")
@@ -170,15 +180,11 @@ class UsuariosTest(BaseTest):
         self.assertEqual(self.criar().status_code, 201)
         self.assertEqual(self.criar(email=" ANA@Exemplo.com ").status_code, 409)
 
-    def test_criar_admin_por_comando(self):
-        args = ["criar-admin", "admin@exemplo.com", "--senha", SENHA]
-        runner = self.app.test_cli_runner()
-        self.assertEqual(runner.invoke(args=args).exit_code, 0)
-        self.assertNotEqual(runner.invoke(args=args).exit_code, 0)
-        r = self.login(self.client, "admin@exemplo.com", papel="morador").get_json()
-        self.assertEqual(r["usuario"]["papel"], "admin")
-        self.assertIsNone(r["aviso"])
-
+    def test_conta_de_admin_antiga_nao_entra(self):
+        self.sql(f"""INSERT INTO usuarios (email, senha_hash, papel) VALUES
+                     ('admin@exemplo.com', '{db.generate_password_hash(SENHA)}', 'admin')""")
+        self.assertEqual(self.login(self.client, "admin@exemplo.com").status_code, 403)
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
 
 class RedefinirSenhaTest(BaseTest):
     NOVA = "nova-senha-123"
@@ -384,66 +390,8 @@ class EditarPerfilTest(BaseTest):
         self.assertEqual(self.editar(categoria_id=1).status_code, 200)
 
 
-class AdminCategoriasTest(BaseTest):
-    URL = "/api/admin/categorias"
-
-    def setUp(self):
-        super().setUp()
-        self.app.test_cli_runner().invoke(
-            args=["criar-admin", "admin@exemplo.com", "--senha", SENHA])
-        self.admin = self.app.test_client()
-        self.login(self.admin, "admin@exemplo.com")
-
-    def criar(self, **kw):
-        return self.admin.post(self.URL, json={"nome": "Alvenaria", "icone": "🧱", **kw})
-
-    def editar(self, cid, **kw):
-        return self.admin.patch(f"{self.URL}/{cid}", json=kw)
-
-    def test_so_admin(self):
-        for c, esperado in ((self.client, 401), (self.conta("morador"), 403),
-                            (self.conta("prestador"), 403)):
-            self.assertEqual(c.get(self.URL).status_code, esperado)
-            self.assertEqual(c.post(self.URL, json={}).status_code, esperado)
-            self.assertEqual(c.patch(self.URL + "/1", json={}).status_code, esperado)
-
-    def test_lista_inclui_desativadas_como_na_tela_05(self):
-        d = self.admin.get(self.URL).get_json()
-        self.assertEqual(
-            [(c["nome"], c["ativa"]) for c in d],
-            [("Elétrica", 1), ("Encanamento", 1), ("Gás", 1), ("Chaveiro", 1), ("Frete", 1),
-             ("Faxina", 0)],
-        )
-
-    def test_criar(self):
-        r = self.criar(oficio="Pedreiro")
-        self.assertEqual(r.status_code, 201)
-        c = self.client.get("/api/categorias").get_json()[-1]
-        self.assertEqual((c["nome"], c["oficio"], c["icone"]), ("Alvenaria", "Pedreiro", "🧱"))
-
-    def test_criar_sem_oficio_usa_o_nome(self):
-        self.assertEqual(self.criar(icone="👨\u200d🔧").get_json()["oficio"], "Alvenaria")
-
-    def test_criar_invalida(self):
-        for kw in ({"nome": ""}, {"nome": "x" * 41}, {"nome": 1}, {"nome": "a\nb"}, {"icone": ""},
-                   {"icone": None}, {"icone": "\u200d"}, {"icone": "x" * 9}, {"oficio": ""}):
-            self.assertEqual(self.criar(**kw).status_code, 400, kw)
-
-    def test_nome_repetido(self):
-        self.assertEqual(self.criar(nome=" ELÉTRICA ").status_code, 409)
-        self.assertEqual(self.editar(2, nome="elétrica").status_code, 409)
-        self.assertEqual(self.editar(1, nome="ELÉTRICA").status_code, 200)
-
-    def test_editar_so_os_campos_enviados(self):
-        c = self.editar(3, oficio="Gasista", icone="🧯").get_json()
-        self.assertEqual((c["nome"], c["oficio"], c["icone"], c["ativa"]),
-                         ("Gás", "Gasista", "🧯", 1))
-
-    def test_editar_invalida(self):
-        for kw in ({}, {"id": 9}, {"ativa": "sim"}, {"ativa": 2}, {"ativa": None}, {"ativa": 1.0},
-                   {"nome": None}, {"oficio": ""}, {"icone": 1}):
-            self.assertEqual(self.editar(1, **kw).status_code, 400, kw)
-        self.assertEqual(self.editar(999, ativa=True).status_code, 404)
+class CategoriaDesativadaTest(BaseTest):
+    """Categoria com ativa = 0 (ex.: Faxina) some dos chips e da lista."""
 
     def test_desativar_tira_do_app_e_reativar_devolve(self):
         prestador = self.conta("prestador")
@@ -457,9 +405,9 @@ class AdminCategoriasTest(BaseTest):
             return 1 in chips, len(lista), len(todos)
 
         self.assertEqual(visiveis(), (True, 1, 1))
-        self.assertEqual(self.editar(1, ativa=False).get_json()["ativa"], 0)
+        self.sql("UPDATE categorias SET ativa = 0 WHERE id = 1")
         self.assertEqual(visiveis(), (False, 0, 0))
-        self.editar(1, ativa=True)
+        self.sql("UPDATE categorias SET ativa = 1 WHERE id = 1")
         self.assertEqual(visiveis(), (True, 1, 1))
 
 
@@ -556,6 +504,92 @@ class ListagemTest(BaseTest):
             self.assertEqual(self.morador.get("/api/prestadores?" + q).status_code, 400, q)
 
 
+class AvaliacoesTest(BaseTest):
+    def setUp(self):
+        super().setUp()
+        self.prestador = self.conta("prestador")
+        self.pid = self.novo(self.prestador).get_json()["id"]
+        self.url = f"/api/prestadores/{self.pid}/avaliacoes"
+        self.morador = self.morador_com_nome("ana@exemplo.com", "Ana Lima")
+
+    def morador_com_nome(self, email, nome):
+        c = self.app.test_client()
+        r = c.post("/api/usuarios", json={"email": email, "senha": SENHA, "papel": "morador",
+                                          "nome": nome, "telefone": "31998765432"})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(self.login(c, email).status_code, 200)
+        return c
+
+    def avaliar(self, cliente=None, **kw):
+        return (cliente or self.morador).post(self.url, json={"nota": 5, **kw})
+
+    def test_sem_avaliacoes(self):
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual((d["nota_media"], d["total"], d["avaliacoes"], d["pode_avaliar"]),
+                         (None, 0, [], True))
+        p = self.morador.get("/api/prestadores").get_json()["prestadores"][0]
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (None, 0))
+
+    def test_media_aparece_no_detalhe_e_na_lista(self):
+        self.assertEqual(self.avaliar(nota=5, comentario="  Rápido!\r\nRecomendo  ").status_code, 201)
+        outro = self.morador_com_nome("bia@exemplo.com", "Bia")
+        self.avaliar(outro, nota=4)
+        terceiro = self.morador_com_nome("caio@exemplo.com", "Caio")
+        self.avaliar(terceiro, nota=4)
+        p = self.morador.get(f"/api/prestadores/{self.pid}").get_json()
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (4.3, 3))
+        p = self.morador.get("/api/prestadores").get_json()["prestadores"][0]
+        self.assertEqual((p["nota_media"], p["total_avaliacoes"]), (4.3, 3))
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual([a["autor"] for a in d["avaliacoes"]], ["Caio", "Bia", "Ana"])
+        self.assertEqual(d["avaliacoes"][-1]["comentario"], "Rápido!\nRecomendo")
+
+    def test_nota_e_comentario_invalidos(self):
+        for nota in (0, 6, "5", 3.5, True, None, []):
+            self.assertEqual(self.avaliar(nota=nota).status_code, 400, nota)
+        self.assertEqual(self.avaliar(comentario="x" * 301).status_code, 400)
+        self.assertEqual(self.avaliar(comentario=5).status_code, 400)
+        self.assertEqual(self.avaliar(comentario="x" * 300).status_code, 201)
+
+    def test_so_morador_avalia(self):
+        self.assertEqual(self.avaliar(self.client).status_code, 401)
+        self.assertEqual(self.avaliar(self.prestador).status_code, 403)
+        self.assertFalse(self.prestador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_prestador_inexistente(self):
+        self.assertEqual(self.morador.post("/api/prestadores/999/avaliacoes",
+                                           json={"nota": 5}).status_code, 404)
+        self.assertEqual(self.morador.get("/api/prestadores/999/avaliacoes").status_code, 404)
+
+    def test_uma_por_atendimento_com_24h_de_intervalo(self):
+        self.assertEqual(self.avaliar().status_code, 201)
+        self.assertFalse(self.morador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.avaliar(nota=1).status_code, 409)
+        # Outro morador pode avaliar o mesmo prestador.
+        self.assertEqual(self.avaliar(self.morador_com_nome("bia@exemplo.com", "Bia")).status_code, 201)
+        # Passadas 24 h, a Ana avalia um novo atendimento.
+        self.sql("""UPDATE avaliacoes SET criado_em =
+                    strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-25 hours')""")
+        self.assertTrue(self.morador.get(self.url).get_json()["pode_avaliar"])
+        self.assertEqual(self.avaliar(nota=3).status_code, 201)
+        self.assertEqual(self.morador.get(self.url).get_json()["total"], 3)
+
+    def test_mostra_so_as_mais_recentes(self):
+        for i in range(db.AVALIACOES_POR_PAGINA + 2):
+            self.sql(f"""INSERT INTO avaliacoes (prestador_id, usuario_id, nota, criado_em)
+                         VALUES ({self.pid}, 1, 4, '2026-01-{i + 1:02d}T00:00:00.000Z')""")
+        d = self.morador.get(self.url).get_json()
+        self.assertEqual(d["total"], db.AVALIACOES_POR_PAGINA + 2)
+        self.assertEqual(len(d["avaliacoes"]), db.AVALIACOES_POR_PAGINA)
+        self.assertEqual(d["avaliacoes"][0]["criado_em"][:10], f"2026-01-{db.AVALIACOES_POR_PAGINA + 2:02d}")
+
+    def test_autor_sem_nome_aparece_como_morador(self):
+        morador = self.conta("morador")  # conta antiga, sem nome
+        self.avaliar(morador)
+        self.assertEqual(self.morador.get(self.url).get_json()["avaliacoes"][0]["autor"], "Morador")
+
+
 class MigracaoTest(unittest.TestCase):
     def test_usuarios_antigos_ganham_nome_e_telefone(self):
         conn = db.conectar(":memory:")
@@ -602,7 +636,7 @@ class MigracaoTest(unittest.TestCase):
             [(c["nome"], c["oficio"], c["icone"], c["ativa"])
              for c in db.listar_categorias(conn, apenas_ativas=False)],
             [("Elétrica", "Eletricista", "⚡", 1), ("Encanamento", "Encanador", "🔧", 1),
-             ("Gás", "Gás", "🔥", 1), ("Chaveiro", "Chaveiro", "🔑", 1),
+             ("Gás", "Entregador de gás", "🔥", 1), ("Chaveiro", "Chaveiro", "🔑", 1),
              ("Frete", "Frete", "🚚", 0), ("Faxina", "Faxina", "🧹", 0),
              ("Pedreiro", "Pedreiro", None, 1)],
         )

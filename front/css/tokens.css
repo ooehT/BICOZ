@@ -1,9 +1,10 @@
-/* Tokens do Figma (ver CLAUDE.md). Use sempre as variáveis, nunca o hex direto. */
+/* Tokens do Figma (tabela em docs/interface.md). Use sempre as variáveis, nunca o hex direto. */
 :root {
   --cor-disponivel: #16a34a;
   --cor-ocupado: #dc2626;
   --cor-primaria: #1d4ed8;
   --cor-whatsapp: #25d366;
+  --cor-estrela: #f59e0b;
   --cor-texto: #111827;
   --cor-texto-secundario: #6b7280;
   --cor-texto-suave: #9ca3af;

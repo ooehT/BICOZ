@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Editar perfil</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/editar.css">
+  <script type="module" src="/static/js/editar-perfil.js"></script>
+</head>
+<body>
+  <!-- Telas 04 e 04B · Prestador / Editar perfil profissional (H02) -->
+  <main class="tela editar">
+    <header class="editar__topo">
+      <a class="link editar__voltar" href="/prestador/perfil"><span aria-hidden="true">←</span> Voltar</a>
+      <h1 class="editar__titulo">Editar perfil</h1>
+      <p class="editar__frase">É isso que os moradores veem quando tocam em você.</p>
+    </header>
+
+    <form class="editar__form" id="form-perfil" method="post" novalidate>
+      <fieldset class="editar__campos" id="campos" disabled>
+        <div class="campo">
+          <label class="campo__rotulo" for="nome">Nome completo</label>
+          <div class="campo__caixa">
+            <input id="nome" name="nome" type="text" maxlength="100" autocomplete="name"
+                   aria-describedby="nome-erro">
+          </div>
+          <p class="campo__erro" id="nome-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="telefone">Telefone</label>
+          <div class="campo__caixa">
+            <input id="telefone" name="telefone" type="tel" inputmode="numeric"
+                   autocomplete="tel-national" placeholder="(31) 99876-5432"
+                   aria-describedby="telefone-dica telefone-erro">
+          </div>
+          <p class="campo__dica" id="telefone-dica">Obrigatório: 11 dígitos com DDD, no formato (DDD) 9XXXX-XXXX.</p>
+          <p class="campo__erro" id="telefone-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="oficio">Ofício / Categoria</label>
+          <div class="campo__caixa campo__caixa--select">
+            <select id="oficio" name="oficio" required aria-describedby="oficio-dica oficio-erro"></select>
+          </div>
+          <p class="campo__dica" id="oficio-dica">Escolha uma das opções da lista.</p>
+          <p class="campo__erro" id="oficio-erro" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label class="campo__rotulo" for="descricao">Descrição</label>
+          <div class="campo__caixa campo__caixa--area">
+            <textarea id="descricao" name="descricao" maxlength="500" rows="6"
+                      placeholder="Ex.: região que atende, horários, formas de pagamento (Pix, dinheiro)..."
+                      aria-describedby="descricao-dica"></textarea>
+          </div>
+          <p class="campo__dica editar__contador" id="descricao-dica" aria-live="polite"></p>
+        </div>
+      </fieldset>
+
+      <p class="mensagem" id="mensagem" role="alert" hidden></p>
+
+      <button class="botao" type="submit" disabled>Salvar alterações</button>
+    </form>
+  </main>
+</body>
+</html>

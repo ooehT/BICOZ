@@ -1,0 +1,102 @@
+/* Tela 06 · Meu perfil do prestador */
+.perfil {
+  overflow: clip; /* o topo branco acompanha os cantos da moldura */
+}
+
+.perfil__topo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.perfil__voltar {
+  align-self: flex-start;
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+.perfil__cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.perfil__nome {
+  font-size: 20px;
+}
+
+.perfil--ocupado .avatar {
+  background: var(--cor-avatar-ocupado);
+}
+
+.perfil__corpo {
+  flex: 1;
+  padding: 16px 20px;
+}
+
+.perfil__dica {
+  font-size: 13px;
+}
+
+.perfil__lista {
+  margin: 12px 0 0;
+}
+
+.perfil__linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: 14px;
+}
+
+.perfil__linha dt {
+  color: var(--cor-texto-secundario);
+}
+
+.perfil__linha dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.perfil__titulo {
+  margin: 20px 0 10px;
+  font-size: 14px;
+}
+
+.perfil__descricao {
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-input);
+  background: var(--cor-superficie);
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.perfil__descricao--vazia {
+  color: var(--cor-texto-suave);
+  font-style: italic;
+}
+
+.perfil__avaliacoes {
+  margin-top: 20px;
+}
+
+.perfil__rodape {
+  padding: 0 20px 24px;
+}
+
+.perfil__aviso {
+  margin-bottom: 12px;
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}

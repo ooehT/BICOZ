@@ -11,14 +11,14 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 CATEGORIAS_PADRAO = [
     ("Elétrica", "Eletricista", "⚡", 1),
     ("Encanamento", "Encanador", "🔧", 1),
-    ("Gás", "Gás", "🔥", 1),
+    ("Gás", "Entregador de gás", "🔥", 1),
     ("Chaveiro", "Chaveiro", "🔑", 1),
     ("Frete", "Frete", "🚚", 1),
     ("Faxina", "Faxina", "🧹", 0),
 ]
 
 STATUS_VALIDOS = ("disponivel", "ocupado")
-PAPEIS = ("morador", "prestador", "admin")
+PAPEIS = ("morador", "prestador")
 
 # [0-9] em vez de \d: \d também aceita dígitos de outros alfabetos.
 TELEFONE_RE = re.compile(r"[0-9]{2}9[0-9]{8}")  # DDD + 9XXXX-XXXX (tela 04)
@@ -26,9 +26,11 @@ ID_RE = re.compile(r"[0-9]{1,19}")
 EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+")
 ID_MAX = 2**63 - 1  # maior INTEGER do SQLite
 NOME_MAX = 100
-CATEGORIA_MAX = 40
-ICONE_MAX = 8
 DESCRICAO_MAX = 500
+COMENTARIO_MAX = 300
+NOTA_MIN, NOTA_MAX = 1, 5
+HORAS_ENTRE_AVALIACOES = 24  # mesmo morador, mesmo prestador
+AVALIACOES_POR_PAGINA = 10
 EMAIL_MAX = 254
 SENHA_MIN, SENHA_MAX = 8, 128
 
@@ -92,11 +94,12 @@ def _migrar(conn):
             conn.execute("ALTER TABLE categorias ADD COLUMN oficio TEXT NOT NULL DEFAULT ''")
             conn.execute("ALTER TABLE categorias ADD COLUMN ordem INTEGER NOT NULL DEFAULT 999")
             conn.execute("UPDATE categorias SET oficio = nome")
+            # Procura também pelo nome: o ofício de Gás era "Gás" naquela época.
             for ordem, (nome, oficio, icone, _) in enumerate(CATEGORIAS_PADRAO, 1):
                 conn.execute(
                     """UPDATE OR IGNORE categorias SET nome = ?, icone = ?, ordem = ?
-                       WHERE oficio = ?""",
-                    (nome, icone, ordem, oficio),
+                       WHERE oficio IN (?, ?)""",
+                    (nome, icone, ordem, oficio, nome),
                 )
             _inserir_categorias_padrao(conn)  # só as que ainda não existem
         conn.commit()
@@ -108,8 +111,13 @@ def _migrar(conn):
 def init_db(conn):
     _migrar(conn)
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-    # Só em banco novo: senão, uma categoria renomeada pelo Admin (tela 05)
-    # voltaria com o nome antigo a cada reinício.
+    # Bancos criados antes de 06/12/2026 tinham "Gás" também como ofício. Só troca
+    # se ainda estiver como veio; um ofício alterado no banco fica como está.
+    conn.execute(
+        "UPDATE categorias SET oficio = 'Entregador de gás' WHERE nome = 'Gás' AND oficio = 'Gás'"
+    )
+    # Só em banco novo: senão, uma categoria alterada no banco voltaria
+    # com o nome antigo a cada reinício.
     if conn.execute("SELECT 1 FROM categorias").fetchone() is None:
         _inserir_categorias_padrao(conn)
     conn.commit()
@@ -129,25 +137,22 @@ def validar_texto(valor, campo, maximo):
     return valor
 
 
-def validar_icone(icone):
-    # Emojis compostos usam U+200D, que não conta como imprimível.
-    limpo = icone.replace("\u200d", "") if isinstance(icone, str) else icone
-    validar_texto(limpo, "Ícone", ICONE_MAX)
-    return icone.strip()
+def validar_texto_longo(valor, campo, maximo):
+    """Texto opcional; pode ter várias linhas."""
+    if valor is None:
+        return ""
+    if not isinstance(valor, str):
+        raise ErroValidacao(f"{campo} inválido.")
+    valor = valor.replace("\r\n", "\n").strip()
+    if len(valor) > maximo:
+        raise ErroValidacao(f"{campo} deve ter até {maximo} caracteres.")
+    if not valor.replace("\n", "").replace("\u200d", "").isprintable():
+        raise ErroValidacao(f"{campo} contém caracteres inválidos.")
+    return valor
 
 
 def validar_descricao(descricao):
-    """Texto opcional; pode ter várias linhas."""
-    if descricao is None:
-        return ""
-    if not isinstance(descricao, str):
-        raise ErroValidacao("Descrição inválida.")
-    descricao = descricao.replace("\r\n", "\n").strip()
-    if len(descricao) > DESCRICAO_MAX:
-        raise ErroValidacao(f"Descrição deve ter até {DESCRICAO_MAX} caracteres.")
-    if not descricao.replace("\n", "").replace("\u200d", "").isprintable():
-        raise ErroValidacao("Descrição contém caracteres inválidos.")
-    return descricao
+    return validar_texto_longo(descricao, "Descrição", DESCRICAO_MAX)
 
 
 def validar_telefone(telefone):
@@ -210,52 +215,6 @@ def buscar_categoria(conn, categoria_id):
     return dict(row) if row else None
 
 
-def _validar_nome_categoria(conn, nome, categoria_id=None):
-    nome = validar_texto(nome, "Nome", CATEGORIA_MAX)
-    # casefold: o NOCASE do SQLite não trata letras acentuadas.
-    for c in listar_categorias(conn, apenas_ativas=False):
-        if c["id"] != categoria_id and c["nome"].casefold() == nome.casefold():
-            raise ErroConflito("Já existe uma categoria com este nome.")
-    return nome
-
-
-def criar_categoria(conn, nome, icone, oficio=None):
-    """Cria categoria ativa, no fim da lista (H06). Sem ofício, usa o próprio nome."""
-    nome = _validar_nome_categoria(conn, nome)
-    icone = validar_icone(icone)
-    oficio = validar_texto(nome if oficio is None else oficio, "Ofício", CATEGORIA_MAX)
-    cur = conn.execute(
-        "INSERT INTO categorias (nome, oficio, icone) VALUES (?, ?, ?)", (nome, oficio, icone)
-    )
-    conn.commit()
-    return buscar_categoria(conn, cur.lastrowid)
-
-
-def atualizar_categoria(conn, categoria_id, dados):
-    """Altera só os campos presentes em dados: nome, oficio, icone, ativa (H06).
-    Retorna a categoria atualizada ou None se não existir."""
-    if buscar_categoria(conn, categoria_id) is None:
-        return None
-    campos = {}
-    if "nome" in dados:
-        campos["nome"] = _validar_nome_categoria(conn, dados["nome"], categoria_id)
-    if "oficio" in dados:
-        campos["oficio"] = validar_texto(dados["oficio"], "Ofício", CATEGORIA_MAX)
-    if "icone" in dados:
-        campos["icone"] = validar_icone(dados["icone"])
-    if "ativa" in dados:
-        if not isinstance(dados["ativa"], int) or dados["ativa"] not in (0, 1):
-            raise ErroValidacao("Campo 'ativa' deve ser true ou false.")
-        campos["ativa"] = int(dados["ativa"])
-    if not campos:
-        raise ErroValidacao("Informe nome, oficio, icone ou ativa.")
-    # Os nomes das colunas vêm só das chaves acima, nunca da requisição.
-    colunas = ", ".join(f"{c} = ?" for c in campos)
-    conn.execute(f"UPDATE categorias SET {colunas} WHERE id = ?", (*campos.values(), categoria_id))
-    conn.commit()
-    return buscar_categoria(conn, categoria_id)
-
-
 # ---------- usuários ----------
 
 
@@ -276,7 +235,7 @@ def _inserir_usuario(conn, email, senha, papel, telefone=None, nome=None):
 
 
 def criar_usuario(conn, email, senha, papel):
-    """Só a conta, sem nome, telefone nem perfil (usado para o admin)."""
+    """Só a conta, sem nome, telefone nem perfil (usado pelos testes)."""
     uid = _inserir_usuario(conn, validar_email(email), validar_senha(senha), papel)
     conn.commit()
     return buscar_usuario(conn, uid)
@@ -408,11 +367,20 @@ def atualizar_prestador(conn, prestador_id, nome, telefone, categoria_id, descri
     return buscar_prestador(conn, prestador_id)
 
 
+# H08: média (1 casa decimal; None sem avaliações) e total de cada prestador.
+_COLUNAS_AVALIACAO = "r.nota_media, COALESCE(r.total_avaliacoes, 0) AS total_avaliacoes"
+_JUNTA_AVALIACAO = """LEFT JOIN (SELECT prestador_id, ROUND(AVG(nota), 1) AS nota_media,
+                                    COUNT(*) AS total_avaliacoes
+                             FROM avaliacoes GROUP BY prestador_id) r
+                      ON r.prestador_id = p.id"""
+
+
 def buscar_prestador(conn, prestador_id):
     row = conn.execute(
-        """SELECT p.id, p.nome, p.telefone, p.descricao, p.status, p.atualizado_em,
-                  c.id AS categoria_id, c.nome AS categoria, c.oficio
+        f"""SELECT p.id, p.nome, p.telefone, p.descricao, p.status, p.atualizado_em,
+                  c.id AS categoria_id, c.nome AS categoria, c.oficio, {_COLUNAS_AVALIACAO}
            FROM prestadores p JOIN categorias c ON c.id = p.categoria_id
+           {_JUNTA_AVALIACAO}
            WHERE p.id = ?""",
         (prestador_id,),
     ).fetchone()
@@ -424,9 +392,10 @@ def listar_prestadores(conn, categoria_id=None, apenas_disponiveis=False):
     disponibilidade (H07). 'ocultados' é quantos ocupados o filtro escondeu.
     Telefone e descrição ficam só no detalhe do prestador (H05).
     Prestadores de categoria desativada não aparecem (H06)."""
-    sql = """SELECT p.id, p.nome, p.status, p.atualizado_em,
-                    c.id AS categoria_id, c.nome AS categoria, c.oficio
+    sql = f"""SELECT p.id, p.nome, p.status, p.atualizado_em,
+                    c.id AS categoria_id, c.nome AS categoria, c.oficio, {_COLUNAS_AVALIACAO}
              FROM prestadores p JOIN categorias c ON c.id = p.categoria_id
+             {_JUNTA_AVALIACAO}
              WHERE c.ativa = 1"""
     params = ()
     if categoria_id is not None:
@@ -460,3 +429,80 @@ def atualizar_status(conn, prestador_id, novo_status=None):
     )
     conn.commit()
     return buscar_prestador(conn, prestador_id)
+
+
+# ---------- avaliações (H08) ----------
+
+
+def _avaliou_recentemente(conn, prestador_id, usuario_id):
+    return conn.execute(
+        """SELECT 1 FROM avaliacoes
+           WHERE prestador_id = ? AND usuario_id = ?
+             AND criado_em > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)""",
+        (prestador_id, usuario_id, f"-{HORAS_ENTRE_AVALIACOES} hours"),
+    ).fetchone() is not None
+
+
+def pode_avaliar(conn, prestador_id, usuario):
+    """Só morador, e no máximo uma vez a cada HORAS_ENTRE_AVALIACOES por prestador."""
+    return usuario["papel"] == "morador" and not _avaliou_recentemente(
+        conn, prestador_id, usuario["id"]
+    )
+
+
+def _primeiro_nome(nome):
+    partes = (nome or "").split()
+    return partes[0] if partes else "Morador"
+
+
+def listar_avaliacoes(conn, prestador_id):
+    """Média, total e as avaliações mais recentes (o autor aparece só pelo primeiro nome).
+    Retorna None se o prestador não existir."""
+    p = buscar_prestador(conn, prestador_id)
+    if p is None:
+        return None
+    rows = conn.execute(
+        """SELECT a.id, a.nota, a.comentario, a.criado_em, u.nome AS autor
+           FROM avaliacoes a JOIN usuarios u ON u.id = a.usuario_id
+           WHERE a.prestador_id = ?
+           ORDER BY a.criado_em DESC, a.id DESC
+           LIMIT ?""",
+        (prestador_id, AVALIACOES_POR_PAGINA),
+    )
+    avaliacoes = [{**dict(r), "autor": _primeiro_nome(r["autor"])} for r in rows]
+    return {"nota_media": p["nota_media"], "total": p["total_avaliacoes"], "avaliacoes": avaliacoes}
+
+
+def criar_avaliacao(conn, prestador_id, usuario_id, nota, comentario=None):
+    """Uma avaliação por atendimento: o mesmo morador só avalia o mesmo prestador
+    de novo depois de HORAS_ENTRE_AVALIACOES. Retorna None se o prestador não existir."""
+    # bool é subclasse de int: True não pode virar nota 1.
+    if isinstance(nota, bool) or not isinstance(nota, int) or not NOTA_MIN <= nota <= NOTA_MAX:
+        raise ErroValidacao(f"Escolha uma nota de {NOTA_MIN} a {NOTA_MAX} estrelas.")
+    comentario = validar_texto_longo(comentario, "Comentário", COMENTARIO_MAX)
+    if buscar_prestador(conn, prestador_id) is None:
+        return None
+    # IMMEDIATE: dois envios ao mesmo tempo não passam juntos pela checagem das 24 h.
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if _avaliou_recentemente(conn, prestador_id, usuario_id):
+            raise ErroConflito(
+                "Você já avaliou este prestador nas últimas 24 horas. "
+                "Avalie de novo depois do próximo atendimento."
+            )
+        cur = conn.execute(
+            """INSERT INTO avaliacoes (prestador_id, usuario_id, nota, comentario)
+               VALUES (?, ?, ?, ?)""",
+            (prestador_id, usuario_id, nota, comentario),
+        )
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    row = conn.execute(
+        """SELECT a.id, a.nota, a.comentario, a.criado_em, u.nome AS autor
+           FROM avaliacoes a JOIN usuarios u ON u.id = a.usuario_id WHERE a.id = ?""",
+        (cur.lastrowid,),
+    ).fetchone()
+    return {**dict(row), "autor": _primeiro_nome(row["autor"])}
+

@@ -37,11 +37,16 @@ export const prestadores = (categoriaId, apenasDisponiveis) => {
 };
 export const prestador = (id) => chamar("GET", `/prestadores/${id}`);
 export const definirStatus = (id, status) => chamar("PATCH", `/prestadores/${id}/status`, { status });
+// dados: nome, telefone, categoria_id e descricao (telas 04/04B).
+export const atualizarPerfil = (id, dados) => chamar("PUT", `/prestadores/${id}`, dados);
+// H08 · avaliações. dados: nota (1 a 5) e comentario (opcional).
+export const avaliacoes = (id) => chamar("GET", `/prestadores/${id}/avaliacoes`);
+export const avaliar = (id, dados) => chamar("POST", `/prestadores/${id}/avaliacoes`, dados);
 export const logout = () => chamar("POST", "/logout");
 export const usuarioAtual = () => chamar("GET", "/me");
 
 // Tela inicial de cada perfil.
-export const INICIO = { morador: "/servicos", prestador: "/prestador", admin: "/admin" };
+export const INICIO = { morador: "/servicos", prestador: "/prestador" };
 
 // Aviso levado de uma tela para a próxima (ex.: perfil diferente do selecionado no login).
 // O navegador pode bloquear o sessionStorage; nesse caso o aviso apenas não aparece.

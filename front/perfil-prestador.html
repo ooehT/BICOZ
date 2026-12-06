@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BICOZ · Meu perfil</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/componentes.css">
+  <link rel="stylesheet" href="/static/css/perfil.css">
+  <script type="module" src="/static/js/perfil.js"></script>
+</head>
+<body>
+  <!-- Tela 06 · Prestador / Meu perfil (H01, H02) -->
+  <main class="tela perfil">
+    <header class="perfil__topo">
+      <a class="link perfil__voltar" href="/prestador"><span aria-hidden="true">←</span> Voltar</a>
+      <div class="perfil__cabecalho" id="cabecalho" hidden>
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <div class="cartao__texto">
+          <h1 class="cartao__nome perfil__nome" id="nome"></h1>
+          <p class="cartao__oficio" id="oficio-topo"></p>
+        </div>
+        <span class="badge" id="badge"></span>
+      </div>
+    </header>
+
+    <div class="perfil__corpo">
+      <p class="mensagem mensagem--erro" id="erro" role="alert" hidden></p>
+
+      <div id="dados" hidden>
+        <p class="mensagem perfil__dica"><span aria-hidden="true">👁️</span> É assim que os moradores veem seu perfil.</p>
+
+        <dl class="perfil__lista">
+          <div class="perfil__linha">
+            <dt>Ofício</dt>
+            <dd id="oficio"></dd>
+          </div>
+          <div class="perfil__linha">
+            <dt>Telefone</dt>
+            <dd id="telefone"></dd>
+          </div>
+        </dl>
+
+        <h2 class="perfil__titulo">Descrição</h2>
+        <p class="perfil__descricao" id="descricao"></p>
+      </div>
+    </div>
+
+    <div class="perfil__rodape">
+      <button class="botao" type="button" disabled>
+        <span><span aria-hidden="true">✏️</span> Editar perfil <small>(em breve)</small></span>
+      </button>
+    </div>
+  </main>
+</body>
+</html>
